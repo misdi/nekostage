@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEKOSTAGE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="logo">NEKO</span>STAGE <span class="ver">v0.5</span></div>
+  <div class="proj">Project: <b>demo_festival</b></div>
+  <button id="btnOpen">Buka</button><button id="btnSave">Simpan</button>
+  <div class="seg" id="modeSeg">
+    <button data-mode="auto" class="on">AUTO</button>
+    <button data-mode="stems">STEMS</button>
+  </div>
+  <div class="transport">
+    <button id="btnStart" title="Ke awal">&#9198;</button>
+    <button id="btnPlay" class="play" title="Play / pause (spasi)">&#9654;</button>
+    <span id="clock">00:00.0</span>
+    <span id="bpm">124 BPM</span>
+  </div>
+  <div class="seg" id="aspectSeg">
+    <button data-aspect="16:9" class="on">16:9</button>
+    <button data-aspect="9:16">9:16</button>
+  </div>
+  <button id="btnExport" class="primary">Export video</button>
+</header>
+
+<main>
+  <aside id="left">
+    <section>
+      <h3>Band</h3>
+      <div id="bandList"></div>
+      <button id="btnImport" class="wide">＋ Import gambar sendiri</button>
+    </section>
+    <section>
+      <h3>Panggung</h3>
+      <label>Preset
+        <select id="stagePreset">
+          <option value="festival">FESTIVAL</option>
+          <option value="club">CLUB</option>
+          <option value="idol">IDOL ARENA</option>
+        </select>
+      </label>
+    </section>
+    <section>
+      <h3>Crowd</h3>
+      <label>Preset
+        <select id="crowdPreset">
+          <option value="festival">FESTIVAL</option>
+          <option value="idol">IDOL FANS</option>
+          <option value="metal">METAL</option>
+        </select>
+      </label>
+      <label>Kepadatan <span class="val" id="densVal">60</span>
+        <input type="range" id="crowdDensity" min="0" max="120" value="60"></label>
+      <label>Energi (pengali) <span class="val" id="enVal">100%</span>
+        <input type="range" id="crowdEnergy" min="0" max="150" value="100"></label>
+      <label>Props
+        <select id="crowdProps">
+          <option value="mix">Campur</option>
+          <option value="lightstick">Lightstick</option>
+          <option value="phone">Senter HP</option>
+          <option value="none">Tanpa props</option>
+        </select>
+      </label>
+    </section>
+  </aside>
+
+  <section id="center">
+    <div id="viewWrap">
+      <div id="view">
+        <canvas id="gl"></canvas>
+        <div id="strobe"></div>
+        <div id="shotTag"><span id="shotName">WIDE</span><span id="shotTarget"></span></div>
+        <div id="liveTag">PREVIEW</div>
+        <div id="hint">Spasi = play/pause · klik timeline untuk loncat</div>
+      </div>
+    </div>
+    <div id="camBar">
+      <div class="seg" id="camMode">
+        <button data-cm="auto" class="on">Ikuti timeline</button>
+        <button data-cm="manual">Manual</button>
+      </div>
+      <div class="shots" id="shotBtns"></div>
+      <div class="targets" id="targetBtns"></div>
+    </div>
+  </section>
+
+  <aside id="right">
+    <section id="audioSec">
+      <h3>Audio</h3>
+      <div id="autoPanel">
+        <div class="drop" id="dropMix">
+          <b>Mix lagu</b><span id="mixName">Demo beat 124 BPM (tanpa file)</span>
+          <button id="btnLoad">Pilih file…</button>
+          <input type="file" id="fileIn" accept="audio/*" hidden>
+        </div>
+        <p class="note">AUTO: satu file lagu. Ketukan drum, bagian main tiap pemain, kamera dan efek langsung diisi ke timeline, lalu bisa diedit.</p>
+      </div>
+      <div id="stemPanel" hidden>
+        <div class="stem"><b>Drum</b><span>drums.wav</span><div class="lanes"><i>kick</i><i>snare</i><i>hihat</i><i>crash</i></div></div>
+        <div class="stem"><b>Gitar</b><span>guitar.wav</span></div>
+        <div class="stem"><b>Bass</b><span>bass.wav</span></div>
+        <div class="stem"><b>Keyboard</b><span>keys.wav</span></div>
+        <div class="stem"><b>Vokal</b><span>vocal.wav</span></div>
+        <p class="note">STEMS: tiap pemain digerakkan track-nya sendiri. Ketukan drum bisa diedit manual di timeline.</p>
+      </div>
+      <div class="meters">
+        <div><span>Kick</span><i id="mKick"></i></div>
+        <div><span>Snare</span><i id="mSnare"></i></div>
+        <div><span>Hi-hat</span><i id="mHat"></i></div>
+        <div><span>Vokal</span><i id="mVox"></i></div>
+      </div>
+    </section>
+    <section>
+      <h3>Efek panggung</h3>
+      <div class="chips" id="palette"></div>
+      <label class="tog"><input type="checkbox" id="fxBeams" checked> Lampu sorot</label>
+      <label class="tog"><input type="checkbox" id="fxStrobe" checked> Strobe (di jalur Strobe)</label>
+      <label class="tog"><input type="checkbox" id="fxSmoke" checked> Asap (di jalur Asap)</label>
+      <label class="tog"><input type="checkbox" id="fxConfetti" checked> Confetti saat crash</label>
+      <label class="tog"><input type="checkbox" id="fxLed" checked> Layar LED</label>
+    </section>
+    <section>
+      <h3>Transisi kamera</h3>
+      <div class="seg" id="transSeg">
+        <button data-tr="cut" class="on">Cut</button>
+        <button data-tr="smooth">Halus</button>
+      </div>
+      <label>Goyang kamera <span class="val" id="shakeVal">30%</span>
+        <input type="range" id="shake" min="0" max="100" value="30"></label>
+    </section>
+  </aside>
+</main>
+
+<footer id="timeline">
+  <div id="tlBar">
+    <button id="tlDetect" class="primary">Deteksi beat otomatis</button>
+    <label class="tog"><input type="checkbox" id="tlSnap" checked> Snap ke ketukan</label>
+    <span class="grp"><button id="tlZoomOut" title="Zoom out">&minus;</button><button id="tlZoomIn" title="Zoom in">+</button><button id="tlFit">Seluruh lagu</button></span>
+    <button id="tlUndo" title="Ctrl+Z">Undo</button>
+    <button id="tlCamAuto" title="Isi ulang jalur kamera">Kamera otomatis</button>
+    <button id="tlMidi" title="Ambil ketukan dan bagian main dari file MIDI DAW">Import MIDI</button>
+    <span id="tlCam" hidden>Klip kamera: <select id="tlShot"></select><select id="tlTarget"></select><select id="tlTrans"><option value="">transisi: ikut panel</option><option value="cut">cut</option><option value="smooth">halus</option></select></span>
+    <span id="tlLight" hidden>Klip lampu: <select id="tlPal"></select></span>
+    <span class="hint">klik = tambah · seret = geser/ubah panjang · klik kanan = hapus · dobel klik kamera = potong · Ctrl+scroll = zoom</span>
+  </div>
+  <canvas id="tl"></canvas>
+</footer>
+
+<div id="impModal" class="modal" hidden>
+  <div class="box">
+    <h3>Import gambar sendiri</h3>
+    <label>Jenis gambar <select id="impKind"></select></label>
+    <label id="impWhoRow">Untuk <select id="impWho"></select></label>
+    <label>Nama <input id="impName" type="text"></label>
+    <label>File sheet (latar hijau) <input id="impFile" type="file" accept="image/*"></label>
+    <p class="note" id="impHint"></p>
+    <div id="impPrev"></div>
+    <p class="note" id="impMsg"></p>
+    <div class="row"><button id="impClose">Tutup</button><button class="primary" id="impSave" disabled>Simpan</button></div>
+  </div>
+</div>
+
+<div id="midiModal" class="modal" hidden>
+  <div class="box">
+    <h3>Import MIDI dari DAW</h3>
+    <p class="note">Export MIDI dari FL Studio (File → Export → MIDI file) atau DAW lain. Tiap track bisa menggerakkan drum RIKU atau bagian main pemain lain, pas sama not di DAW.</p>
+    <label>File MIDI <input id="midiFile" type="file" accept=".mid,.midi,audio/midi"></label>
+    <div id="midiList"></div>
+    <label>Geser waktu (detik, kalau lagu di DAW mulai bukan di 0) <input id="midiOffset" type="number" step="0.01" value="0"></label>
+    <label class="tog"><input type="checkbox" id="midiReplace" checked> Ganti isi lama di baris yang dipakai</label>
+    <p class="note" id="midiMsg"></p>
+    <div class="row"><button id="midiClose">Tutup</button><button class="primary" id="midiApply" disabled>Masukkan ke timeline</button></div>
+  </div>
+</div>
+
+<div id="exportModal" hidden>
+  <div class="box">
+    <h3>Export video</h3>
+    <label>Nama file <input id="exName" type="text" value="demo_festival"></label>
+    <label>Resolusi <select id="exRes">
+      <option value="1920x1080">1920 × 1080 (YouTube)</option>
+      <option value="1280x720">1280 × 720 (cepat)</option>
+      <option value="1080x1920">1080 × 1920 (Shorts / Reels)</option>
+      <option value="2560x1440">2560 × 1440</option>
+      <option value="3840x2160">3840 × 2160 (lama)</option></select></label>
+    <label>FPS <select id="exFps"><option>30</option><option>60</option></select></label>
+    <div class="two"><label>Dari (m:dd) <input id="exFrom" type="text" value="0:00"></label><label>Sampai (m:dd) <input id="exTo" type="text"></label></div>
+    <p class="note">Isi rentang buat export sebagian (misalnya cuma chorus buat Shorts).</p>
+    <div class="prog"><i id="exBar"></i></div>
+    <p class="note" id="exNote"></p>
+    <div class="row"><button id="exClose">Tutup</button><button class="primary" id="exStart">Mulai render</button></div>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="analyzer.js"></script>
+<script src="app.js"></script>
+<script src="timeline.js"></script>
+<script src="slicer.js"></script>
+<script src="importer.js"></script>
+<script src="midi.js"></script>
+</body>
+</html>

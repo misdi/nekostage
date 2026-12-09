@@ -1,0 +1,9 @@
+backend/target/
+media/
+exports/
+projects/
+nekostage.exe
+ffmpeg.exe
+web/assets/custom/
+__pycache__/
+*.pyc
