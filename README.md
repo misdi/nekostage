@@ -37,7 +37,7 @@ Grab `NEKOSTAGE-windows.zip` from the [Releases](../../releases) page, extract i
 2. Run `BUILD.bat`. It produces `nekostage.exe` next to it.
 3. Put `ffmpeg.exe` next to `nekostage.exe` (or have it on PATH) for video export.
 
-Every push to `main` also builds on GitHub Actions. Pushing a tag like `v0.5.0` publishes a release zip automatically.
+Every push to `main` also builds on GitHub Actions. It also publishes a release zip named after the version in `backend/Cargo.toml`.
 
 ## Contributing
 
