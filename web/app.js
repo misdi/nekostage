@@ -907,6 +907,8 @@ function projectState(){
   return {
     app:'NEKOSTAGE', version:1, name:S.project, mode:S.mode, aspect:S.aspect,
     tracks:Object.fromEntries(Object.entries(TR).map(([k, v]) => [k, v.file])),
+    // keep the bundled fallback copy (e.g. web/demo/) of tracks that came from a project, so they still play on reopen
+    preview:Object.fromEntries(Object.entries(TR).filter(([, v]) => v.prev).map(([k, v]) => [k, v.prev])),
     timeline:TL,
     outfits:Object.fromEntries(MEMBERS.map(m => [m.id, m.outfit])),
     styles:Object.fromEntries(MEMBERS.map(m => [m.id, m.style])), faces:Object.fromEntries(MEMBERS.map(m => [m.id, m.face])), stage:S.stage,
@@ -943,7 +945,7 @@ async function applyProject(p){
     const prev = p.preview && p.preview[slot];
     let url = 'media/' + encodeURIComponent(file);
     if (prev && (!S.server || !(await fetch(url, { headers:{ Range:'bytes=0-1' } }).then(r => r.ok).catch(() => false)))) url = prev;
-    TR[slot] = { file, url, an:null }; setPlayer(slot, url);
+    TR[slot] = { file, url, prev, an:null }; setPlayer(slot, url);
     const lab = slot === 'mix' ? document.getElementById('mixName') : document.querySelector(`.stem[data-slot="${slot}"] .sname`);
     if (lab) lab.textContent = file.replace(/^(drums|guitar|bass|keys|vocal)_/, '');
   }
