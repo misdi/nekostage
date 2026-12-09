@@ -51,5 +51,4 @@ jobs:
           files: NEKOSTAGE-windows.zip
           make_latest: true
           body: |
-            Download NEKOSTAGE-windows.zip, extract, double-click nekostage.exe. ffmpeg sudah termasuk.
             Download NEKOSTAGE-windows.zip, extract, then double-click nekostage.exe. ffmpeg included.

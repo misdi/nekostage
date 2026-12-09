@@ -1,23 +1,43 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NEKOSTAGE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e0f13'/%3E%3Cpath d='M7 25V8l6.5 5.5h5L25 8v17z' fill='%23ff7a1a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header id="top">
-  <div class="brand"><span class="logo">NEKO</span>STAGE <span class="ver">v0.5</span></div>
-  <div class="proj">Project: <b>demo_festival</b></div>
-  <button id="btnOpen">Buka</button><button id="btnSave">Simpan</button>
+  <button id="btnHome" class="home-btn" type="button" title="Back to all projects">
+    <svg class="ic" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>
+    <span class="lbl">Projects</span>
+  </button>
+  <div class="proj">
+    <input id="projName" type="text" aria-label="Project name (click to rename)" spellcheck="false" autocomplete="off" maxlength="80">
+    <button id="projMenuBtn" class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Project menu" commandfor="projMenu" command="toggle-popover">
+      <svg class="ic" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+    </button>
+    <div id="projMenu" class="menu" popover="auto">
+      <div focusgroup="menu nomemory" aria-labelledby="projMenuBtn">
+        <button type="button" data-act="save">Save now<span class="hint" aria-hidden="true">Ctrl+S</span></button>
+        <button type="button" data-act="rename">Rename</button>
+        <button type="button" data-act="saveas">Save as a copy</button>
+        <hr aria-hidden="true">
+        <button type="button" data-act="new">New project…</button>
+        <button type="button" data-act="home">All projects</button>
+        <button type="button" data-act="folder">Open projects folder</button>
+      </div>
+    </div>
+    <button id="saveState" class="save" type="button" data-state="saved"><i aria-hidden="true"></i><span class="txt">Saved</span></button>
+  </div>
   <div class="seg" id="modeSeg">
     <button data-mode="auto" class="on">AUTO</button>
     <button data-mode="stems">STEMS</button>
   </div>
   <div class="transport">
-    <button id="btnStart" title="Ke awal">&#9198;</button>
-    <button id="btnPlay" class="play" title="Play / pause (spasi)">&#9654;</button>
+    <button id="btnStart" title="Back to start">&#9198;</button>
+    <button id="btnPlay" class="play" title="Play / pause (Space)">&#9654;</button>
     <span id="clock">00:00.0</span>
     <span id="bpm">124 BPM</span>
   </div>
@@ -33,10 +53,10 @@
     <section>
       <h3>Band</h3>
       <div id="bandList"></div>
-      <button id="btnImport" class="wide">＋ Import gambar sendiri</button>
+      <button id="btnImport" class="wide">＋ Import your own art</button>
     </section>
     <section>
-      <h3>Panggung</h3>
+      <h3>Stage</h3>
       <label>Preset
         <select id="stagePreset">
           <option value="festival">FESTIVAL</option>
@@ -54,16 +74,16 @@
           <option value="metal">METAL</option>
         </select>
       </label>
-      <label>Kepadatan <span class="val" id="densVal">60</span>
+      <label>Density <span class="val" id="densVal">60</span>
         <input type="range" id="crowdDensity" min="0" max="120" value="60"></label>
-      <label>Energi (pengali) <span class="val" id="enVal">100%</span>
+      <label>Energy (multiplier) <span class="val" id="enVal">100%</span>
         <input type="range" id="crowdEnergy" min="0" max="150" value="100"></label>
       <label>Props
         <select id="crowdProps">
-          <option value="mix">Campur</option>
+          <option value="mix">Mixed</option>
           <option value="lightstick">Lightstick</option>
-          <option value="phone">Senter HP</option>
-          <option value="none">Tanpa props</option>
+          <option value="phone">Phone lights</option>
+          <option value="none">No props</option>
         </select>
       </label>
     </section>
@@ -76,12 +96,12 @@
         <div id="strobe"></div>
         <div id="shotTag"><span id="shotName">WIDE</span><span id="shotTarget"></span></div>
         <div id="liveTag">PREVIEW</div>
-        <div id="hint">Spasi = play/pause · klik timeline untuk loncat</div>
+        <div id="hint">Space = play/pause · click the timeline to jump</div>
       </div>
     </div>
     <div id="camBar">
       <div class="seg" id="camMode">
-        <button data-cm="auto" class="on">Ikuti timeline</button>
+        <button data-cm="auto" class="on">Follow timeline</button>
         <button data-cm="manual">Manual</button>
       </div>
       <div class="shots" id="shotBtns"></div>
@@ -94,43 +114,43 @@
       <h3>Audio</h3>
       <div id="autoPanel">
         <div class="drop" id="dropMix">
-          <b>Mix lagu</b><span id="mixName">Demo beat 124 BPM (tanpa file)</span>
-          <button id="btnLoad">Pilih file…</button>
+          <b>Song mix</b><span id="mixName">No song yet · playing the demo beat</span>
+          <button id="btnLoad">Choose file…</button>
           <input type="file" id="fileIn" accept="audio/*" hidden>
         </div>
-        <p class="note">AUTO: satu file lagu. Ketukan drum, bagian main tiap pemain, kamera dan efek langsung diisi ke timeline, lalu bisa diedit.</p>
+        <p class="note">AUTO: one song file (you can also drag it onto the box above). Drum beats, each player's sections, camera and effects fill the timeline straight away, and you can edit them after.</p>
       </div>
       <div id="stemPanel" hidden>
-        <div class="stem"><b>Drum</b><span>drums.wav</span><div class="lanes"><i>kick</i><i>snare</i><i>hihat</i><i>crash</i></div></div>
-        <div class="stem"><b>Gitar</b><span>guitar.wav</span></div>
+        <div class="stem"><b>Drums</b><span>drums.wav</span><div class="lanes"><i>kick</i><i>snare</i><i>hihat</i><i>crash</i></div></div>
+        <div class="stem"><b>Guitar</b><span>guitar.wav</span></div>
         <div class="stem"><b>Bass</b><span>bass.wav</span></div>
         <div class="stem"><b>Keyboard</b><span>keys.wav</span></div>
-        <div class="stem"><b>Vokal</b><span>vocal.wav</span></div>
-        <p class="note">STEMS: tiap pemain digerakkan track-nya sendiri. Ketukan drum bisa diedit manual di timeline.</p>
+        <div class="stem"><b>Vocals</b><span>vocal.wav</span></div>
+        <p class="note">STEMS: each player moves to their own track. You can edit drum hits by hand on the timeline.</p>
       </div>
       <div class="meters">
         <div><span>Kick</span><i id="mKick"></i></div>
         <div><span>Snare</span><i id="mSnare"></i></div>
         <div><span>Hi-hat</span><i id="mHat"></i></div>
-        <div><span>Vokal</span><i id="mVox"></i></div>
+        <div><span>Vocals</span><i id="mVox"></i></div>
       </div>
     </section>
     <section>
-      <h3>Efek panggung</h3>
+      <h3>Stage effects</h3>
       <div class="chips" id="palette"></div>
-      <label class="tog"><input type="checkbox" id="fxBeams" checked> Lampu sorot</label>
-      <label class="tog"><input type="checkbox" id="fxStrobe" checked> Strobe (di jalur Strobe)</label>
-      <label class="tog"><input type="checkbox" id="fxSmoke" checked> Asap (di jalur Asap)</label>
-      <label class="tog"><input type="checkbox" id="fxConfetti" checked> Confetti saat crash</label>
-      <label class="tog"><input type="checkbox" id="fxLed" checked> Layar LED</label>
+      <label class="tog"><input type="checkbox" id="fxBeams" checked> Spotlights</label>
+      <label class="tog"><input type="checkbox" id="fxStrobe" checked> Strobe (on the Strobe lane)</label>
+      <label class="tog"><input type="checkbox" id="fxSmoke" checked> Smoke (on the Smoke lane)</label>
+      <label class="tog"><input type="checkbox" id="fxConfetti" checked> Confetti on crash</label>
+      <label class="tog"><input type="checkbox" id="fxLed" checked> LED screen</label>
     </section>
     <section>
-      <h3>Transisi kamera</h3>
+      <h3>Camera transitions</h3>
       <div class="seg" id="transSeg">
         <button data-tr="cut" class="on">Cut</button>
-        <button data-tr="smooth">Halus</button>
+        <button data-tr="smooth">Smooth</button>
       </div>
-      <label>Goyang kamera <span class="val" id="shakeVal">30%</span>
+      <label>Camera shake <span class="val" id="shakeVal">30%</span>
         <input type="range" id="shake" min="0" max="100" value="30"></label>
     </section>
   </aside>
@@ -138,64 +158,245 @@
 
 <footer id="timeline">
   <div id="tlBar">
-    <button id="tlDetect" class="primary">Deteksi beat otomatis</button>
-    <label class="tog"><input type="checkbox" id="tlSnap" checked> Snap ke ketukan</label>
-    <span class="grp"><button id="tlZoomOut" title="Zoom out">&minus;</button><button id="tlZoomIn" title="Zoom in">+</button><button id="tlFit">Seluruh lagu</button></span>
+    <button id="tlDetect" class="primary">Auto-detect beats</button>
+    <label class="tog"><input type="checkbox" id="tlSnap" checked> Snap to beats</label>
+    <span class="grp"><button id="tlZoomOut" title="Zoom out">&minus;</button><button id="tlZoomIn" title="Zoom in">+</button><button id="tlFit">Whole song</button></span>
     <button id="tlUndo" title="Ctrl+Z">Undo</button>
-    <button id="tlCamAuto" title="Isi ulang jalur kamera">Kamera otomatis</button>
-    <button id="tlMidi" title="Ambil ketukan dan bagian main dari file MIDI DAW">Import MIDI</button>
-    <span id="tlCam" hidden>Klip kamera: <select id="tlShot"></select><select id="tlTarget"></select><select id="tlTrans"><option value="">transisi: ikut panel</option><option value="cut">cut</option><option value="smooth">halus</option></select></span>
-    <span id="tlLight" hidden>Klip lampu: <select id="tlPal"></select></span>
-    <span class="hint">klik = tambah · seret = geser/ubah panjang · klik kanan = hapus · dobel klik kamera = potong · Ctrl+scroll = zoom</span>
+    <button id="tlCamAuto" title="Refill the camera lane">Auto camera</button>
+    <button id="tlMidi" title="Take beats and playing sections from a DAW MIDI file">Import MIDI</button>
+    <span id="tlCam" hidden>Camera clip: <select id="tlShot"></select><select id="tlTarget"></select><select id="tlTrans"><option value="">transition: as in panel</option><option value="cut">cut</option><option value="smooth">smooth</option></select></span>
+    <span id="tlLight" hidden>Light clip: <select id="tlPal"></select></span>
+    <span class="hint">click = add · drag = move/resize · right-click = delete · double-click camera = split · Ctrl+scroll = zoom</span>
   </div>
   <canvas id="tl"></canvas>
 </footer>
 
 <div id="impModal" class="modal" hidden>
   <div class="box">
-    <h3>Import gambar sendiri</h3>
-    <label>Jenis gambar <select id="impKind"></select></label>
-    <label id="impWhoRow">Untuk <select id="impWho"></select></label>
-    <label>Nama <input id="impName" type="text"></label>
-    <label>File sheet (latar hijau) <input id="impFile" type="file" accept="image/*"></label>
+    <h3>Import your own art</h3>
+    <label>Art type <select id="impKind"></select></label>
+    <label id="impWhoRow">For <select id="impWho"></select></label>
+    <label>Name <input id="impName" type="text"></label>
+    <label>Sheet file (green background) <input id="impFile" type="file" accept="image/*"></label>
     <p class="note" id="impHint"></p>
     <div id="impPrev"></div>
     <p class="note" id="impMsg"></p>
-    <div class="row"><button id="impClose">Tutup</button><button class="primary" id="impSave" disabled>Simpan</button></div>
+    <div class="row"><button id="impClose">Close</button><button class="primary" id="impSave" disabled>Save</button></div>
   </div>
 </div>
 
 <div id="midiModal" class="modal" hidden>
   <div class="box">
-    <h3>Import MIDI dari DAW</h3>
-    <p class="note">Export MIDI dari FL Studio (File → Export → MIDI file) atau DAW lain. Tiap track bisa menggerakkan drum RIKU atau bagian main pemain lain, pas sama not di DAW.</p>
+    <h3>Import MIDI from a DAW</h3>
+    <p class="note">Export MIDI from FL Studio (File → Export → MIDI file) or any other DAW. Each track can drive RIKU's drums or another player's sections, exactly on the notes in your DAW.</p>
     <label>File MIDI <input id="midiFile" type="file" accept=".mid,.midi,audio/midi"></label>
     <div id="midiList"></div>
-    <label>Geser waktu (detik, kalau lagu di DAW mulai bukan di 0) <input id="midiOffset" type="number" step="0.01" value="0"></label>
-    <label class="tog"><input type="checkbox" id="midiReplace" checked> Ganti isi lama di baris yang dipakai</label>
+    <label>Time offset (seconds, if the song doesn't start at 0 in your DAW) <input id="midiOffset" type="number" step="0.01" value="0"></label>
+    <label class="tog"><input type="checkbox" id="midiReplace" checked> Replace what's already on the lanes used</label>
     <p class="note" id="midiMsg"></p>
-    <div class="row"><button id="midiClose">Tutup</button><button class="primary" id="midiApply" disabled>Masukkan ke timeline</button></div>
+    <div class="row"><button id="midiClose">Close</button><button class="primary" id="midiApply" disabled>Add to timeline</button></div>
   </div>
 </div>
 
 <div id="exportModal" hidden>
   <div class="box">
     <h3>Export video</h3>
-    <label>Nama file <input id="exName" type="text" value="demo_festival"></label>
-    <label>Resolusi <select id="exRes">
+    <label>File name <input id="exName" type="text" value="demo_festival"></label>
+    <label>Resolution <select id="exRes">
       <option value="1920x1080">1920 × 1080 (YouTube)</option>
-      <option value="1280x720">1280 × 720 (cepat)</option>
+      <option value="1280x720">1280 × 720 (fast)</option>
       <option value="1080x1920">1080 × 1920 (Shorts / Reels)</option>
       <option value="2560x1440">2560 × 1440</option>
-      <option value="3840x2160">3840 × 2160 (lama)</option></select></label>
+      <option value="3840x2160">3840 × 2160 (slow)</option></select></label>
     <label>FPS <select id="exFps"><option>30</option><option>60</option></select></label>
-    <div class="two"><label>Dari (m:dd) <input id="exFrom" type="text" value="0:00"></label><label>Sampai (m:dd) <input id="exTo" type="text"></label></div>
-    <p class="note">Isi rentang buat export sebagian (misalnya cuma chorus buat Shorts).</p>
+    <div class="two"><label>From (m:ss) <input id="exFrom" type="text" value="0:00"></label><label>To (m:ss) <input id="exTo" type="text"></label></div>
+    <p class="note">Set a range to export part of the song (for example just the chorus for Shorts).</p>
     <div class="prog"><i id="exBar"></i></div>
     <p class="note" id="exNote"></p>
-    <div class="row"><button id="exClose">Tutup</button><button class="primary" id="exStart">Mulai render</button></div>
+    <div class="row"><button id="exClose">Close</button><button class="primary" id="exStart">Start render</button></div>
   </div>
 </div>
+
+<!-- ============================================================ projects screen -->
+<section id="home" class="open" aria-labelledby="homeTitle">
+  <div class="home-bar">
+    <div class="brand"><span class="logo">NEKO</span>STAGE <span class="ver">v0.5</span></div>
+    <div id="engineState" class="engine" data-state="checking"><i aria-hidden="true"></i><span class="txt">Connecting to the engine…</span></div>
+    <button id="btnFolder" class="ghost" type="button">
+      <svg class="ic" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/></svg>
+      Open projects folder
+    </button>
+  </div>
+  <div class="home-scroll">
+    <div class="home-inner">
+      <div id="offlineNote" class="banner" role="alert" hidden>
+        <b>nekostage.exe isn't connected.</b> You can still try things out, but projects can't be saved.
+        Start nekostage.exe, then reload this page.
+      </div>
+
+      <h1 id="homeTitle">Make a new band video</h1>
+      <p class="lede">Pick a way to start. You can change the song, stage and camera later.</p>
+
+      <div class="starters">
+        <button class="starter" type="button" data-start="demo">
+          <span class="art art-demo" aria-hidden="true">
+            <img class="bg" src="assets/stage/festival/backdrop.jpg" alt="">
+            <span class="heads">
+              <img src="assets/band/sora/head_happy.png" alt=""><img src="assets/band/kai/head_happy.png" alt="">
+              <img class="back" src="assets/band/riku/head_happy.png" alt="">
+              <img src="assets/band/neko/head_happy.png" alt=""><img src="assets/band/mira/head_happy.png" alt="">
+            </span>
+            <span class="tag">Try it</span>
+          </span>
+          <span class="st-text">
+            <span class="st-title">Demo band</span>
+            <span class="st-desc">A sample song in 5 stems, 160 BPM, with the camera already directed bar by bar.</span>
+          </span>
+        </button>
+        <button class="starter" type="button" data-start="auto">
+          <span class="art art-auto" aria-hidden="true">
+            <img class="bg" src="assets/stage/club/backdrop.jpg" alt="">
+            <span class="wave"></span>
+          </span>
+          <span class="st-text">
+            <span class="st-title">One song</span>
+            <span class="st-desc">One mixed file. Beats, playing sections and camera are detected for you.</span>
+          </span>
+        </button>
+        <button class="starter" type="button" data-start="stems">
+          <span class="art art-stems" aria-hidden="true">
+            <img class="bg" src="assets/stage/idol/backdrop.jpg" alt="">
+            <span class="lanes"></span>
+          </span>
+          <span class="st-text">
+            <span class="st-title">Stems per player</span>
+            <span class="st-desc">One file each for drums, guitar, bass, keys and vocals. The most accurate.</span>
+          </span>
+        </button>
+        <button class="dropzone" id="homeDrop" type="button">
+          <svg class="ic" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+          <span class="dz-title">Drop songs here</span>
+          <span class="dz-desc">1 file starts One song, several start Stems. Or click to choose files.</span>
+        </button>
+        <input id="homeFiles" type="file" accept="audio/*,.json" multiple hidden>
+      </div>
+
+      <div class="lib-head">
+        <h2 id="libTitle">Your projects <span id="libCount" class="count"></span></h2>
+        <div class="lib-tools">
+          <label class="search">
+            <svg class="ic" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+            <input id="libSearch" type="search" placeholder="Search projects" aria-label="Search projects" autocomplete="off">
+          </label>
+          <select id="libSort" aria-label="Sort projects">
+            <option value="recent">Last edited</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
+      </div>
+      <div id="libGrid" class="lib-grid" aria-labelledby="libTitle" aria-busy="true"></div>
+      <div id="libEmpty" class="lib-empty" hidden></div>
+    </div>
+  </div>
+  <div id="dropVeil" class="drop-veil" hidden><span>Drop to start a new project</span></div>
+</section>
+
+<div id="cardMenu" class="menu" popover="auto" data-align="end">
+  <div focusgroup="menu nomemory" aria-label="Project actions">
+    <button type="button" data-act="open">Open</button>
+    <button type="button" data-act="rename">Rename</button>
+    <button type="button" data-act="dup">Duplicate</button>
+    <hr aria-hidden="true">
+    <button type="button" data-act="delete" class="danger">Delete…</button>
+  </div>
+</div>
+
+<!-- ============================================================ new project -->
+<dialog id="newDlg" class="dlg dlg-new" aria-labelledby="newTitle">
+  <form id="newForm" novalidate>
+    <header class="dlg-head">
+      <h1 id="newTitle">New project</h1>
+      <button type="button" class="icon-btn" data-close aria-label="Close">
+        <svg class="ic" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </header>
+    <div class="dlg-body">
+      <fieldset class="field">
+        <legend>Start from</legend>
+        <div class="opt-row">
+          <label class="opt"><input type="radio" name="start" value="demo"><span><b>Demo band</b><small>Sample song</small></span></label>
+          <label class="opt"><input type="radio" name="start" value="auto"><span><b>One song</b><small>1 mixed file</small></span></label>
+          <label class="opt"><input type="radio" name="start" value="stems"><span><b>Stems</b><small>A file per player</small></span></label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label class="lbl" for="npName">Project name</label>
+        <input id="npName" name="name" type="text" required maxlength="80" autocomplete="off" spellcheck="false" autofocus aria-describedby="npErr">
+      </div>
+
+      <div class="field" data-for="demo">
+        <p class="note">Uses the 5 built-in demo stems. Swap in your own song any time from the Audio panel.</p>
+      </div>
+      <div class="field" data-for="auto">
+        <span class="lbl" id="npMixLbl">Song <small>optional</small></span>
+        <div class="filepick">
+          <button type="button" id="npPickMix">Choose song…</button>
+          <span id="npMixName" class="fname">You can add it later from the Audio panel.</span>
+          <button type="button" id="npMixClear" class="icon-btn" aria-label="Remove chosen song" hidden>
+            <svg class="ic" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+        <input id="npMixFile" type="file" accept="audio/*" hidden aria-labelledby="npMixLbl">
+      </div>
+      <div class="field" data-for="stems">
+        <span class="lbl" id="npStemLbl">Stem files <small>optional</small></span>
+        <div class="filepick">
+          <button type="button" id="npPickStems">Choose stem files…</button>
+          <span id="npStemHint" class="fname">Pick several at once. Players are matched by file name.</span>
+        </div>
+        <input id="npStemFiles" type="file" accept="audio/*" multiple hidden aria-labelledby="npStemLbl">
+        <ul id="npStemList" class="stem-map"></ul>
+      </div>
+
+      <fieldset class="field">
+        <legend>Stage</legend>
+        <div class="stage-row">
+          <label class="stage-opt"><input type="radio" name="stage" value="festival"><img src="assets/stage/festival/backdrop.jpg" alt=""><span>Festival</span></label>
+          <label class="stage-opt"><input type="radio" name="stage" value="club"><img src="assets/stage/club/backdrop.jpg" alt=""><span>Club</span></label>
+          <label class="stage-opt"><input type="radio" name="stage" value="idol"><img src="assets/stage/idol/backdrop.jpg" alt=""><span>Idol Arena</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Video format</legend>
+        <div class="opt-row two">
+          <label class="opt fmt"><input type="radio" name="aspect" value="16:9"><i class="shape wide" aria-hidden="true"></i><span><b>16:9 Landscape</b><small>YouTube, widescreen</small></span></label>
+          <label class="opt fmt"><input type="radio" name="aspect" value="9:16"><i class="shape tall" aria-hidden="true"></i><span><b>9:16 Vertical</b><small>Shorts, Reels, TikTok</small></span></label>
+        </div>
+      </fieldset>
+    </div>
+    <footer class="dlg-foot">
+      <p id="npErr" class="err" role="alert"></p>
+      <button type="button" data-close>Cancel</button>
+      <button type="submit" class="primary" id="npCreate">Create project</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg" class="dlg dlg-confirm" aria-labelledby="cfTitle" aria-describedby="cfBody">
+  <form method="dialog">
+    <h1 id="cfTitle"></h1>
+    <p id="cfBody"></p>
+    <div class="dlg-actions">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="ok" class="danger" id="cfOk">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" role="region" aria-label="Notifications" popover="manual"></div>
+<div id="announce" class="sr-only" aria-live="polite"></div>
 
 <script src="lib/three.min.js"></script>
 <script src="analyzer.js"></script>
@@ -204,5 +405,6 @@
 <script src="slicer.js"></script>
 <script src="importer.js"></script>
 <script src="midi.js"></script>
+<script src="projects.js"></script>
 </body>
 </html>

@@ -8,10 +8,10 @@ echo ============================================
 where cargo >nul 2>nul
 if errorlevel 1 (
   echo.
-  echo Rust belum terpasang.
-  echo 1. Buka https://rustup.rs lalu download rustup-init.exe
-  echo 2. Jalankan, pilih opsi 1 ^(default^). Kalau ditawari Visual Studio Build Tools, setujui.
-  echo 3. Tutup jendela ini, buka lagi BUILD.bat
+  echo Rust is not installed.
+  echo 1. Go to https://rustup.rs and download rustup-init.exe
+  echo 2. Run it and choose option 1 ^(default^). If it offers Visual Studio Build Tools, accept.
+  echo 3. Close this window and run BUILD.bat again
   echo.
   pause
   exit /b 1
@@ -21,18 +21,18 @@ cargo build --release
 if errorlevel 1 (
   popd
   echo.
-  echo Build GAGAL. Screenshot pesan error di atas.
+  echo Build FAILED. Take a screenshot of the error above.
   pause
   exit /b 1
 )
 popd
 copy /y "backend\target\release\nekostage.exe" "nekostage.exe" >nul
 echo.
-echo Selesai: nekostage.exe sudah ada di folder ini.
+echo Done: nekostage.exe is now in this folder.
 if not exist ffmpeg.exe (
   echo.
-  echo Catatan: untuk export video, taruh ffmpeg.exe di folder ini
-  echo ^(download "ffmpeg-release-essentials" dari https://www.gyan.dev/ffmpeg/builds/ , ambil bin\ffmpeg.exe^).
+  echo Note: to export video, put ffmpeg.exe in this folder
+  echo ^(download "ffmpeg-release-essentials" from https://www.gyan.dev/ffmpeg/builds/ and take bin\ffmpeg.exe^).
 )
 echo.
 pause

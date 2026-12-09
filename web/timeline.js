@@ -9,18 +9,18 @@ const LBL = 150;
 const ROWS = [
   { id:'ruler', h:20 },
   { id:'audio', h:24, label:'Audio' },
-  { id:'drums', h:48, label:'RIKU · Drum', sub:['kick','snare','hat','crash'], subLabel:['kick','snare','hi-hat','crash'],
+  { id:'drums', h:48, label:'RIKU · Drums', sub:['kick','snare','hat','crash'], subLabel:['kick','snare','hi-hat','crash'],
     col:{ kick:'#ff7a1a', snare:'#ffd23f', hat:'#9aa0ad', crash:'#3dd6ff' } },
-  { id:'guitar', h:22, label:'KAI · Gitar', col:'#ff8a3d', who:'kai' },
+  { id:'guitar', h:22, label:'KAI · Guitar', col:'#ff8a3d', who:'kai' },
   { id:'bass', h:22, label:'MIRA · Bass', col:'#a77bff', who:'mira' },
   { id:'keys', h:22, label:'SORA · Keyboard', col:'#ff4f6e', who:'sora' },
-  { id:'vocal', h:22, label:'NEKO · Vokal', col:'#4fd18b', who:'neko' },
-  { id:'camera', h:26, label:'Kamera' },
-  { id:'lights', h:20, label:'Warna lampu' },
+  { id:'vocal', h:22, label:'NEKO · Vocals', col:'#4fd18b', who:'neko' },
+  { id:'camera', h:26, label:'Camera' },
+  { id:'lights', h:20, label:'Light colour' },
   { id:'fx', h:18, label:'Confetti', col:'#ffd23f' },
   { id:'strobe', h:17, label:'Strobe', col:'#e8e8f0' },
-  { id:'smoke', h:17, label:'Asap', col:'#8f90a6' },
-  { id:'crowd', h:32, label:'Energi crowd', col:'#3dd6ff' },
+  { id:'smoke', h:17, label:'Smoke', col:'#8f90a6' },
+  { id:'crowd', h:32, label:'Crowd energy', col:'#3dd6ff' },
 ];
 const REG_ROWS = ['guitar','bass','keys','vocal','strobe','smoke'];   // rows made of [start, end] regions
 const regsOf = id => PARTS.includes(id) ? TL.parts[id] : TL.fx[id];
@@ -79,7 +79,7 @@ function drawTimeline(){
     c.fillStyle = TL.fromAudio ? '#4b4e5c' : '#33343c';
     for (let i = i0; i < i1; i += st){ const h = Math.max(1, w[i] * (ra.h - 8)); c.fillRect(tx(i * per), ra.y + ra.h / 2 - h / 2, Math.max(1, per * V.pps * st - 0.5), h); }
   }
-  if (!TL.fromAudio){ c.fillStyle = '#6b6c76'; c.fillText('demo (belum ada lagu)', LBL + 8, ra.y + ra.h / 2 + 3); }
+  if (!TL.fromAudio){ c.fillStyle = '#6b6c76'; c.fillText('demo (no song yet)', LBL + 8, ra.y + ra.h / 2 + 3); }
   // drum hits
   const rd = R('drums'), sh = rd.h / 4;
   rd.sub.forEach((k, si) => {
@@ -97,7 +97,7 @@ function drawTimeline(){
       const x0 = tx(g[0]), x1 = tx(g[1]); if (x1 < LBL || x0 > Wc) return;
       c.fillStyle = r.col; c.globalAlpha = 0.82; rr(c, x0, r.y + 4, Math.max(3, x1 - x0), r.h - 8, 4); c.fill(); c.globalAlpha = 1;
       if (sel.kind === 'region' && sel.part === p && sel.i === i){ c.strokeStyle = '#fff'; c.lineWidth = 2; rr(c, x0, r.y + 4, Math.max(3, x1 - x0), r.h - 8, 4); c.stroke(); c.lineWidth = 1; }
-      if (x1 - x0 > 60 && PARTS.includes(p)){ c.fillStyle = 'rgba(14,15,19,.75)'; c.fillText(p === 'vocal' ? 'nyanyi' : 'main', Math.max(x0, LBL) + 6, r.y + r.h / 2 + 3); }
+      if (x1 - x0 > 60 && PARTS.includes(p)){ c.fillStyle = 'rgba(14,15,19,.75)'; c.fillText(p === 'vocal' ? 'singing' : 'playing', Math.max(x0, LBL) + 6, r.y + r.h / 2 + 3); }
     });
     if (p === 'vocal' && TL.env.vocal && V.pps > 4){
       const e = TL.env.vocal, dt = TL.env_dt; c.strokeStyle = 'rgba(14,15,19,.55)'; c.beginPath();
@@ -315,7 +315,7 @@ tl.addEventListener('wheel', e => {
   else { V.t0 += (e.deltaX || e.deltaY) / V.pps * 0.8; clampView(); }
 }, { passive:false });
 addEventListener('keydown', e => {
-  if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if (S.home || ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel.kind){
     e.preventDefault(); pushUndo();
@@ -334,7 +334,7 @@ const tlShot = document.getElementById('tlShot'), tlTarget = document.getElement
 tlShot.innerHTML = SHOTS.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
 tlTarget.innerHTML = MEMBERS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
 const tlTrans = document.getElementById('tlTrans'), tlPal = document.getElementById('tlPal');
-tlPal.innerHTML = PALETTES.map((p, i) => `<option value="${i}">Warna ${i + 1}</option>`).join('');
+tlPal.innerHTML = PALETTES.map((p, i) => `<option value="${i}">Colour ${i + 1}</option>`).join('');
 function updateCamSel(){
   const box = document.getElementById('tlCam'), lb2 = document.getElementById('tlLight');
   lb2.hidden = !(sel.kind === 'light' && TL.lights[sel.i]);

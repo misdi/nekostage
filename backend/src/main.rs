@@ -182,6 +182,96 @@ fn safe_name(s: &str) -> Option<String> {
     (!clean.is_empty()).then_some(clean)
 }
 
+/// A project name that also works as a file name on Windows: no trailing dots,
+/// not a reserved device name (CON, NUL, COM1, ...), at most 80 characters.
+fn project_name(s: &str) -> Option<String> {
+    let n: String = safe_name(s)?.chars().take(80).collect();
+    let n = n.trim_end_matches(['.', ' ']).to_string();
+    if n.is_empty() {
+        return None;
+    }
+    let stem = n.split('.').next().unwrap_or("").trim().to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.len() == 4
+            && stem.as_bytes()[3].is_ascii_digit());
+    Some(if reserved { format!("{n}_") } else { n })
+}
+
+fn proj_json(d: &Dirs, name: &str) -> PathBuf {
+    d.projects.join(format!("{name}.json"))
+}
+
+fn proj_thumb(d: &Dirs, name: &str) -> PathBuf {
+    d.projects.join(format!("{name}.jpg"))
+}
+
+fn mtime_ms(p: &Path) -> Option<u64> {
+    let t = fs::metadata(p).ok()?.modified().ok()?;
+    Some(t.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64)
+}
+
+/// What the projects screen shows for one project, read from its JSON.
+fn project_info(d: &Dirs, name: &str) -> Option<serde_json::Value> {
+    let path = proj_json(d, name);
+    let size = fs::metadata(&path).ok()?.len();
+    let v: serde_json::Value = fs::read(&path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or(serde_json::Value::Null);
+    let tl = &v["timeline"];
+    Some(serde_json::json!({
+        "name": name,
+        "modified": mtime_ms(&path).unwrap_or(0),
+        "size": size,
+        "thumb": mtime_ms(&proj_thumb(d, name)),
+        "readable": !v.is_null(),
+        "mode": v["mode"].as_str().unwrap_or("auto"),
+        "stage": v["stage"].as_str().unwrap_or("festival"),
+        "aspect": v["aspect"].as_str().unwrap_or("16:9"),
+        "bpm": tl["bpm"].as_f64(),
+        "dur": tl["dur"].as_f64(),
+        "tracks": v["tracks"].as_object().map(|o| o.len()).unwrap_or(0),
+        "audio": tl["fromAudio"].as_bool().unwrap_or(false),
+    }))
+}
+
+/// Rename a project and its thumbnail. A change of letter case only is allowed
+/// (on Windows and macOS that is the same file).
+fn rename_project(d: &Dirs, from: &str, to: &str) -> Result<String, (u16, String)> {
+    let src = proj_json(d, from);
+    let mut v: serde_json::Value = fs::read(&src)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .ok_or((404, "no such project".to_string()))?;
+    if from == to {
+        return Ok(to.to_string());
+    }
+    let case_only = from.to_lowercase() == to.to_lowercase();
+    if !case_only && proj_json(d, to).exists() {
+        return Err((409, "a project with this name already exists".into()));
+    }
+    // rewrite in place first, then move: safe even when old and new are the same file
+    v["name"] = serde_json::Value::String(to.to_string());
+    let io = |e: std::io::Error| (500, e.to_string());
+    fs::write(&src, serde_json::to_vec(&v).unwrap_or_default()).map_err(io)?;
+    fs::rename(&src, proj_json(d, to)).map_err(io)?;
+    if proj_thumb(d, from).exists() {
+        let _ = fs::rename(proj_thumb(d, from), proj_thumb(d, to));
+    }
+    Ok(to.to_string())
+}
+
+/// Open a folder in Explorer / Finder / the file manager.
+fn reveal(dir: &Path) {
+    #[cfg(windows)]
+    let _ = Command::new("explorer").arg(dir).spawn();
+    #[cfg(target_os = "macos")]
+    let _ = Command::new("open").arg(dir).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let _ = Command::new("xdg-open").arg(dir).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+}
+
 fn mime(p: &Path) -> &'static str {
     match p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase().as_str() {
         "html" => "text/html; charset=utf-8",
@@ -337,24 +427,29 @@ fn handle(mut req: Request, d: &Dirs) -> std::io::Result<()> {
             json(req, 200, serde_json::json!({ "saved": rel }).to_string())
         }
 
-        // ---------------- projects
+        // ---------------- projects: projects/<name>.json, thumbnail projects/<name>.jpg
         (Method::Get, "/api/project/list") => {
-            let mut names: Vec<String> = fs::read_dir(&d.projects)
+            let mut list: Vec<serde_json::Value> = fs::read_dir(&d.projects)
                 .map(|it| {
                     it.filter_map(|e| e.ok())
+                        .filter(|e| e.path().is_file())
                         .filter_map(|e| e.file_name().to_str().map(str::to_string))
-                        .filter(|n| n.ends_with(".json"))
-                        .map(|n| n.trim_end_matches(".json").to_string())
+                        .filter(|n| n.ends_with(".json") && !n.starts_with('.'))
+                        .filter_map(|n| project_info(d, n.trim_end_matches(".json")))
                         .collect()
                 })
                 .unwrap_or_default();
-            names.sort();
-            json(req, 200, serde_json::to_string(&names).unwrap())
+            list.sort_by_key(|p| std::cmp::Reverse(p["modified"].as_u64().unwrap_or(0)));
+            json(req, 200, serde_json::Value::Array(list).to_string())
         }
+        // ?name=  (&create=1 refuses to overwrite a project that already exists)
         (Method::Post, "/api/project/save") => {
-            let Some(name) = query(&url, "name").and_then(|n| safe_name(&n)) else {
+            let Some(name) = query(&url, "name").and_then(|n| project_name(&n)) else {
                 return err(req, 400, "missing name");
             };
+            if query(&url, "create").is_some() && proj_json(d, &name).exists() {
+                return err(req, 409, "a project with this name already exists");
+            }
             let body = match read_body(&mut req, 64 << 20) {
                 Ok(b) => b,
                 Err(e) => return err(req, 400, &e),
@@ -362,17 +457,101 @@ fn handle(mut req: Request, d: &Dirs) -> std::io::Result<()> {
             if serde_json::from_slice::<serde_json::Value>(&body).is_err() {
                 return err(req, 400, "not JSON");
             }
-            fs::write(d.projects.join(format!("{name}.json")), body)?;
-            json(req, 200, serde_json::json!({ "saved": name }).to_string())
+            fs::write(proj_json(d, &name), body)?;
+            json(req, 200, serde_json::json!({ "saved": name, "modified": mtime_ms(&proj_json(d, &name)) }).to_string())
         }
         (Method::Get, "/api/project/load") => {
-            let Some(name) = query(&url, "name").and_then(|n| safe_name(&n)) else {
+            let Some(name) = query(&url, "name").and_then(|n| project_name(&n)) else {
                 return err(req, 400, "missing name");
             };
-            match fs::read_to_string(d.projects.join(format!("{name}.json"))) {
+            match fs::read_to_string(proj_json(d, &name)) {
                 Ok(s) => json(req, 200, s),
                 Err(_) => err(req, 404, "no such project"),
             }
+        }
+        // a small JPEG of the stage, shown on the projects screen
+        (Method::Post, "/api/project/thumb") => {
+            let Some(name) = query(&url, "name").and_then(|n| project_name(&n)) else {
+                return err(req, 400, "missing name");
+            };
+            if !proj_json(d, &name).exists() {
+                return err(req, 404, "no such project");
+            }
+            let body = match read_body(&mut req, 4 << 20) {
+                Ok(b) => b,
+                Err(e) => return err(req, 400, &e),
+            };
+            if !body.starts_with(&[0xFF, 0xD8]) {
+                return err(req, 400, "thumbnail must be a JPEG");
+            }
+            fs::write(proj_thumb(d, &name), body)?;
+            json(req, 200, serde_json::json!({ "thumb": name }).to_string())
+        }
+        (Method::Get, "/api/project/thumb") => {
+            let Some(name) = query(&url, "name").and_then(|n| project_name(&n)) else {
+                return err(req, 400, "missing name");
+            };
+            serve_file(req, &proj_thumb(d, &name))
+        }
+        // ?name=old&to=new
+        (Method::Post, "/api/project/rename") => {
+            let (Some(from), Some(to)) = (
+                query(&url, "name").and_then(|n| project_name(&n)),
+                query(&url, "to").and_then(|n| project_name(&n)),
+            ) else {
+                return err(req, 400, "missing name or new name");
+            };
+            match rename_project(d, &from, &to) {
+                Ok(n) => json(req, 200, serde_json::json!({ "name": n }).to_string()),
+                Err((code, msg)) => err(req, code, &msg),
+            }
+        }
+        // ?name=  -> a copy named "<name> (copy)", "<name> (copy 2)", ...
+        (Method::Post, "/api/project/duplicate") => {
+            let Some(name) = query(&url, "name").and_then(|n| project_name(&n)) else {
+                return err(req, 400, "missing name");
+            };
+            let Ok(mut v) = fs::read(proj_json(d, &name))
+                .map_err(|_| ())
+                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(|_| ()))
+            else {
+                return err(req, 404, "no such project");
+            };
+            let copy = (1..)
+                .map(|i| if i == 1 { format!("{name} (copy)") } else { format!("{name} (copy {i})") })
+                .filter_map(|n| project_name(&n))
+                .find(|n| !proj_json(d, n).exists())
+                .unwrap();
+            v["name"] = serde_json::Value::String(copy.clone());
+            fs::write(proj_json(d, &copy), serde_json::to_vec(&v).unwrap_or_default())?;
+            let _ = fs::copy(proj_thumb(d, &name), proj_thumb(d, &copy));
+            json(req, 200, serde_json::json!({ "name": copy }).to_string())
+        }
+        // not erased: moved to projects/trash/ so it can be brought back by hand
+        (Method::Post, "/api/project/delete") => {
+            let Some(name) = query(&url, "name").and_then(|n| project_name(&n)) else {
+                return err(req, 400, "missing name");
+            };
+            if !proj_json(d, &name).exists() {
+                return err(req, 404, "no such project");
+            }
+            let trash = d.projects.join("trash");
+            fs::create_dir_all(&trash)?;
+            let mut base = name.clone();
+            if trash.join(format!("{base}.json")).exists() {
+                let secs = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|t| t.as_secs())
+                    .unwrap_or(0);
+                base = format!("{name} {secs}");
+            }
+            fs::rename(proj_json(d, &name), trash.join(format!("{base}.json")))?;
+            let _ = fs::rename(proj_thumb(d, &name), trash.join(format!("{base}.jpg")));
+            json(req, 200, serde_json::json!({ "trashed": format!("trash/{base}.json") }).to_string())
+        }
+        (Method::Post, "/api/open-projects") => {
+            reveal(&d.projects);
+            json(req, 200, "{}".into())
         }
 
         // ---------------- export
@@ -431,8 +610,7 @@ fn handle(mut req: Request, d: &Dirs) -> std::io::Result<()> {
             json(req, 200, "{}".into())
         }
         (Method::Post, "/api/open-exports") => {
-            #[cfg(windows)]
-            let _ = Command::new("explorer").arg(&d.exports).spawn();
+            reveal(&d.exports);
             json(req, 200, "{}".into())
         }
 

@@ -20,13 +20,13 @@ Grab `NEKOSTAGE-windows.zip` from the [Releases](../../releases) page, extract i
 - **Stages:** Festival, Club, Idol Arena, each with its own crowd and light palette.
 - **Customisation:** 7 outfits per member, several instrument styles, and an importer that cuts your own green-screen sheets (faces, outfits, guitars, crowd) into assets.
 - **Export:** MP4 via ffmpeg, full song or a time range, 16:9 or 9:16.
-- **Default template:** opens with a demo project already synced to the beat.
+- **Projects screen:** every project autosaves to `projects/` with a stage thumbnail. Start from the demo band (already synced to the beat), one song, or stems matched to members by file name. Drop audio or a project `.json` onto the window to start. Rename, duplicate or delete (deleted projects move to `projects/trash`).
 
 ## How it is built
 
 | Part | What it is | Edit without compiling? |
 |---|---|---|
-| `backend/` | Rust engine (`nekostage.exe`): local web server, file uploads, project save/load, ffmpeg export | No, run `BUILD.bat` |
+| `backend/` | Rust engine (`nekostage.exe`): local web server, file uploads, project library (save, list, rename, duplicate, trash), ffmpeg export | No, run `BUILD.bat` |
 | `web/` | The whole app UI: Three.js stage, timeline, analyzer, importer, MIDI | Yes, edit and refresh the browser |
 | `web/assets/` | Character, instrument, crowd and stage images | Yes, swap PNGs |
 | `tools/` | Python scripts that slice green-screen sheets into assets and build the template | Optional |

@@ -3,7 +3,7 @@
 'use strict';
 const Slicer = (() => {
   function loadImage(file){
-    return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('gambar tidak bisa dibuka')); im.src = URL.createObjectURL(file); });
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('the image could not be opened')); im.src = URL.createObjectURL(file); });
   }
   // chroma key: alpha from how much green beats red/blue, then pull the green spill out of the edges
   function key(im){
@@ -66,24 +66,24 @@ const Slicer = (() => {
   const EXPR = ['normal','blink','sing_soft','sing','shout','happy','focus','surprised','passion'];
   function cut(kind, K){
     const bl = blobs(K);
-    const need = (n, what) => { if (bl.length !== n) throw new Error(`Ketemu ${bl.length} gambar terpisah, harusnya ${n} (${what}). Pastikan latarnya hijau rata dan gambarnya nggak saling nempel.`); };
-    if (kind === 'face'){ need(9, '3 × 3 kepala'); return byRows(bl, 3).map((b, i) => ({ name:`head_${EXPR[i]}`, canvas:crop(K, [b], 6, 400) })); }
+    const need = (n, what) => { if (bl.length !== n) throw new Error(`Found ${bl.length} separate pictures, expected ${n} (${what}). Make sure the background is flat green and the pictures don't touch.`); };
+    if (kind === 'face'){ need(9, '3 × 3 heads'); return byRows(bl, 3).map((b, i) => ({ name:`head_${EXPR[i]}`, canvas:crop(K, [b], 6, 400) })); }
     if (kind === 'outfit1'){
-      if (bl.length < 3) throw new Error(`Ketemu ${bl.length} gambar, minimal 3 (baju, celana, sepatu).`);
+      if (bl.length < 3) throw new Error(`Found ${bl.length} pictures, need at least 3 (top, trousers, shoes).`);
       const s = [...bl].sort((a, b) => a.cx - b.cx);
       return [{ name:'body', canvas:crop(K, [s[0]], 6, 500) }, { name:'legs', canvas:crop(K, [s[1]], 6, 400) }, { name:'shoes', canvas:crop(K, s.slice(2), 6, 400) }];
     }
     if (kind === 'outfit3'){
       const cols = byCols(bl, 3, K.w), out = [];
       cols.forEach((c, i) => {
-        if (c.length < 3) throw new Error(`Kolom ${i + 1} cuma punya ${c.length} bagian, harusnya baju, celana, sepatu.`);
+        if (c.length < 3) throw new Error(`Column ${i + 1} has only ${c.length} pieces, expected top, trousers, shoes.`);
         out.push({ name:`${i}/body`, canvas:crop(K, [c[0]], 6, 500) }, { name:`${i}/legs`, canvas:crop(K, [c[1]], 6, 400) }, { name:`${i}/shoes`, canvas:crop(K, c.slice(2), 6, 400) });
       });
       return out;
     }
-    if (kind === 'axe'){ if (!bl.length) throw new Error('Nggak ketemu gambar alat.'); return [{ name:'axe', canvas:crop(K, bl, 6, 900) }]; }
-    if (kind === 'crowd'){ need(8, '2 baris × 4 penonton'); return byRows(bl, 2).map((b, i) => ({ name:`back_${String(i + 1).padStart(2, '0')}`, canvas:crop(K, [b], 6, 300) })); }
-    throw new Error('jenis tidak dikenal');
+    if (kind === 'axe'){ if (!bl.length) throw new Error('No instrument picture found.'); return [{ name:'axe', canvas:crop(K, bl, 6, 900) }]; }
+    if (kind === 'crowd'){ need(8, '2 rows × 4 people'); return byRows(bl, 2).map((b, i) => ({ name:`back_${String(i + 1).padStart(2, '0')}`, canvas:crop(K, [b], 6, 300) })); }
+    throw new Error('unknown kind');
   }
   return { loadImage, key, blobs, cut };
 })();

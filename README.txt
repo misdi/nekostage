@@ -1,92 +1,108 @@
-﻿NEKOSTAGE 0.5 - visualizer band kartun
+﻿NEKOSTAGE 0.5 - cartoon band visualizer
 by nekonotpoi
 
-APA INI
-  Band kartun 5 orang (RIKU drum, KAI gitar, MIRA bass, SORA keyboard, NEKO vokal)
-  main di panggung 3D, gerakannya ngikutin lagu kamu. Hasilnya bisa di-export jadi MP4.
+WHAT IT IS
+  A 5-piece cartoon band (RIKU drums, KAI guitar, MIRA bass, SORA keyboard, NEKO vocals)
+  plays on a 3D stage and moves along to your song. You can export the result as an MP4.
 
-ISI FOLDER
-  nekostage.exe   mesin app (dibuat dari BUILD.bat, lihat di bawah)
-  web\           tampilan app. Boleh diedit tanpa compile ulang: ubah file, lalu refresh browser.
-  web\assets\   gambar karakter, alat musik, crowd, panggung
-  backend\       source code Rust untuk nekostage.exe
-  tools\         script Python untuk motong sheet gambar hijau jadi aset
-  media\         lagu yang kamu masukkan (dibuat otomatis)
-  projects\      project yang disimpan (dibuat otomatis)
-  exports\       hasil video (dibuat otomatis)
+WHAT'S IN THE FOLDER
+  nekostage.exe   the app engine (built with BUILD.bat, see below)
+  web\           the app itself. You can edit it without recompiling: change a file, then refresh the browser.
+  web\assets\   pictures of the characters, instruments, crowd and stages
+  backend\       Rust source code for nekostage.exe
+  tools\         Python scripts that cut green-screen sheets into assets
+  media\         songs you add (created automatically)
+  projects\      your projects, saved automatically (1 .json file + 1 .jpg picture per project)
+  projects\trash deleted projects. Move them back into projects\ to restore them.
+  exports\       finished videos (created automatically)
 
-PERTAMA KALI (cukup sekali)
-  1. Install Rust: buka https://rustup.rs , download rustup-init.exe, jalankan, pilih opsi 1.
-     Kalau ditawari Visual Studio Build Tools, setujui (butuh beberapa GB, sekali saja).
-  2. Double-click BUILD.bat. Tunggu sampai muncul "Selesai". Muncul nekostage.exe.
-  3. Untuk export video: download ffmpeg (https://www.gyan.dev/ffmpeg/builds/ ,
-     pilih ffmpeg-release-essentials.zip), ambil bin\ffmpeg.exe, taruh di sebelah nekostage.exe.
-  Paling gampang: download NEKOSTAGE-windows.zip dari halaman Releases di GitHub.
-  Isinya sudah ada nekostage.exe dan ffmpeg.exe, tinggal extract lalu double-click.
+FIRST TIME (only once)
+  1. Install Rust: go to https://rustup.rs , download rustup-init.exe, run it, choose option 1.
+     If it offers Visual Studio Build Tools, accept (it needs a few GB, only once).
+  2. Double-click BUILD.bat. Wait until it says "Done". nekostage.exe appears.
+  3. For video export: download ffmpeg (https://www.gyan.dev/ffmpeg/builds/ ,
+     choose ffmpeg-release-essentials.zip), take bin\ffmpeg.exe and put it next to nekostage.exe.
+  Easiest: download NEKOSTAGE-windows.zip from the Releases page on GitHub.
+  It already contains nekostage.exe and ffmpeg.exe. Just extract it and double-click.
 
-TEMPLATE BAWAAN
-  Pas dibuka, app langsung memuat project "template_band": 5 stems (media\*.flac), 160 BPM,
-  kamera sudah diarahkan per bar (intro SORA-KAI-MIRA, NEKO masuk saat vokal, RIKU saat drum masuk,
-  chorus pakai wide + crash + confetti, momen a cappella close up NEKO, outro orbit).
-  Tekan Spasi untuk play. Ganti stem sendiri lewat mode STEMS, lalu "Deteksi beat otomatis".
-  File template: web\templates\template_band.json (dibuat ulang oleh tools\make_template.py).
+PROJECTS SCREEN
+  When the app opens you see the Projects screen: ways to start at the top, all your projects below
+  (stage picture, length, when it was last edited). There are 3 ways to make a new project:
+    Demo band        a sample song in 5 stems, 160 BPM, camera already directed bar by bar
+                     (intro SORA-KAI-MIRA, NEKO comes in with the vocals, RIKU when the drums start,
+                     chorus wide + crash + confetti, a cappella close-up on NEKO, outro orbit).
+    One song         1 mixed file (AUTO mode). Beats, playing sections and camera are detected for you.
+    Stems per player a file per player (STEMS mode). Files are matched to players by their names
+                     (drum, bass, guitar, keys/synth, vocal), and you can change that before creating.
+  Enter a name, pick a stage and a format (16:9 or 9:16), then "Create project". The song can come later.
+  You can also drop files onto the window: 1 song starts One song, several start Stems,
+  and a project .json (for example from another computer) is imported straight away.
+  Project cards: click to open, the ... button to rename, duplicate or delete.
+  Demo template file: web\templates\template_band.json (rebuilt by tools\make_template.py).
 
-CARA PAKAI
-  1. Double-click nekostage.exe. Jendela hitam muncul dan browser kebuka otomatis.
-     Jangan tutup jendela hitamnya selama app dipakai.
-  2. AUTO: klik "Pilih file..." di panel Audio, pilih lagu (mp3, wav, flac, ogg, m4a).
-     Ketukan drum, tempo, bagian main tiap pemain, kamera dan efek langsung diisi ke timeline.
-  3. STEMS: klik tombol STEMS di atas, lalu isi file per pemain (drum, gitar, bass,
-     keyboard, vokal). Tiap pemain digerakkan track-nya sendiri, lebih akurat dari AUTO.
-  4. Atur outfit pemain (panel kiri), crowd, efek panggung, kamera (otomatis atau manual).
-  5. Simpan / Buka untuk project. Export video untuk bikin MP4 (16:9 atau 9:16 Shorts).
+AUTOSAVE
+  Every change saves itself to projects\ (watch the "Saved" label at the top). Ctrl+S = save now.
+  Click the project name at the top to rename it. The menu next to it: save as a copy,
+  new project, back to all projects, open the projects folder.
 
-TIMELINE (bawah, kayak video editor)
-  Baris     : Audio · RIKU Drum (kick, snare, hi-hat, crash) · KAI Gitar · MIRA Bass · SORA Keyboard
-              · NEKO Vokal · Kamera · Efek (confetti)
-  Aturan    : pemain cuma gerak di bagian yang ada kotak "main"/"nyanyi" di barisnya.
-              RIKU gerak kalau ada ketukan drum di dekat situ.
-  Deteksi beat otomatis : isi ulang seluruh timeline dari lagu (ketukan, bagian main, kamera, efek).
-  Klik di baris drum/efek        tambah ketukan / confetti
-  Seret di baris pemain           bikin bagian main baru
-  Seret kotak / ujung kotak       geser / ubah panjang
-  Klik kanan (atau Alt+klik)      hapus
-  Dobel klik di baris kamera      potong klip kamera jadi dua, lalu pilih shot & pemain di toolbar
-  Kamera otomatis                 isi ulang jalur kamera saja
-  Scroll = geser, Ctrl+scroll = zoom, Seluruh lagu = lihat semua, Ctrl+Z = undo, Delete = hapus pilihan
-  Snap ke ketukan                 semua yang digeser nempel ke grid 1/16
+HOW TO USE IT
+  1. Double-click nekostage.exe. A black window appears and your browser opens by itself.
+     Keep the black window open while you use the app.
+  2. Make a new project on the Projects screen, or open one you already have.
+  3. AUTO: click "Choose file..." in the Audio panel and pick a song (mp3, wav, flac, ogg, m4a).
+     Drum beats, tempo, each player's sections, camera and effects fill the timeline straight away.
+  4. STEMS: click the STEMS button at the top, then add a file per player (drums, guitar, bass,
+     keyboard, vocals). Each player moves to their own track, which is more accurate than AUTO.
+  5. Set the players' outfits (left panel), crowd, stage effects and camera (auto or manual).
+  6. Export video makes an MP4 (16:9 or 9:16 Shorts). The Projects button = back to all projects.
 
-JALUR EFEK (bawah kamera)
-  Warna lampu    : klip warna per bagian lagu. Klik klip lalu pilih warna di toolbar,
-                   atau klik warna di panel kanan (mengubah klip di posisi playhead). Dobel klik = potong.
-  Confetti       : klik = tambah ledakan confetti
-  Strobe / Asap  : seret = bagian di mana strobe (ikut snare) / asap nyala
-  Energi crowd   : klik = tambah titik, seret titik naik/turun = crowd makin heboh/santai, klik kanan = hapus
-  Klip kamera    : toolbar punya pilihan transisi per klip (cut / halus)
+TIMELINE (at the bottom, like a video editor)
+  Lanes     : Audio · RIKU Drums (kick, snare, hi-hat, crash) · KAI Guitar · MIRA Bass · SORA Keyboard
+              · NEKO Vocals · Camera · Effects (confetti)
+  Rule      : players only move where their lane has a "playing"/"singing" box.
+              RIKU moves when there are drum hits nearby.
+  Auto-detect beats : refills the whole timeline from the song (beats, playing sections, camera, effects).
+  Click on the drum/effect lanes    add a hit / confetti
+  Drag on a player lane             make a new playing section
+  Drag a box / a box's edge         move / resize
+  Right-click (or Alt+click)        delete
+  Double-click the camera lane      split a camera clip in two, then pick the shot & player in the toolbar
+  Auto camera                       refill only the camera lane
+  Scroll = move, Ctrl+scroll = zoom, Whole song = see everything, Ctrl+Z = undo, Delete = delete selection
+  Snap to beats                     everything you drag snaps to a 1/16 grid
+
+EFFECT LANES (below the camera)
+  Light colour   : colour clips per part of the song. Click a clip and pick a colour in the toolbar,
+                   or click a colour in the right panel (changes the clip under the playhead). Double-click = split.
+  Confetti       : click = add a confetti burst
+  Strobe / Smoke : drag = the parts where the strobe (on the snare) / smoke is on
+  Crowd energy   : click = add a point, drag a point up/down = crowd goes wilder/calmer, right-click = delete
+  Camera clips   : the toolbar has a transition choice per clip (cut / smooth)
 
 IMPORT
-  Import gambar sendiri (panel kiri): sheet latar hijau dari prompt doc -> dipotong otomatis.
-    Jenis: ekspresi wajah 3x3, outfit 1 set, outfit 3 kolom, gitar/bass, crowd 2x4.
-    Disimpan di web\assets\custom (pakai nekostage.exe) dan muncul di pilihan dengan tanda bintang.
-  Import MIDI (toolbar timeline): file .mid dari FL Studio/DAW. Tiap track bisa jadi drum RIKU
-    (peta General MIDI) atau bagian main pemain lain. Pas 100% sama not di DAW.
+  Import your own art (left panel): a green-background sheet from the prompt doc -> cut automatically.
+    Types: 3x3 face expressions, one outfit, three outfits in columns, guitar/bass, 2x4 crowd.
+    Saved in web\assets\custom (with nekostage.exe running) and shown in the lists with a star.
+  Import MIDI (timeline toolbar): a .mid file from FL Studio or any DAW. Each track can become RIKU's drums
+    (General MIDI map) or another player's sections. It lands exactly on the notes in your DAW.
 
-PANGGUNG & ALAT
-  Panggung: FESTIVAL, CLUB, IDOL ARENA (crowd & warna lampu ikut menyesuaikan).
-  Crowd: FESTIVAL, IDOL FANS, METAL. Tiap pemain bisa ganti outfit (7 pilihan) dan alat:
-  drum 4 gaya, gitar 5, bass 4, keyboard 4 (termasuk keytar & grand piano), mic 4.
+STAGES & INSTRUMENTS
+  Stages: FESTIVAL, CLUB, IDOL ARENA (the crowd & light colours follow along).
+  Crowd: FESTIVAL, IDOL FANS, METAL. Each player can change outfit (7 choices) and instrument:
+  drums 4 styles, guitar 5, bass 4, keyboard 4 (including keytar & grand piano), mic 4.
 
 EXPORT
-  Resolusi 720p / 1080p / Shorts 1080x1920 / 1440p / 4K, 30 atau 60 fps.
-  Isi "Dari" dan "Sampai" untuk export sebagian lagu (mis. 0:51 sampai 1:18 untuk Shorts).
-  Mode 9:16 otomatis menjaga pemain tetap di tengah.
+  Resolution 720p / 1080p / Shorts 1080x1920 / 1440p / 4K, 30 or 60 fps.
+  Fill in "From" and "To" to export part of the song (e.g. 0:51 to 1:18 for Shorts).
+  9:16 mode keeps the players in the middle automatically.
 
-TOMBOL
-  Spasi              play / pause
-  Klik timeline      loncat ke detik itu
-  Klik pemain        kamera fokus ke pemain itu (mode manual)
+KEYS
+  Space              play / pause
+  Ctrl+S             save now (usually not needed, it saves automatically)
+  Click timeline     jump to that moment
+  Click a player     camera focuses on that player (manual mode)
 
-KALAU ADA MASALAH
-  - Browser nggak kebuka: buka manual alamat yang tertulis di jendela hitam (http://127.0.0.1:7777/).
-  - Export gagal: cek ffmpeg.exe ada di sebelah nekostage.exe.
-  - Ketukan kurang pas di AUTO: pakai mode STEMS dengan track drum terpisah.
+IF SOMETHING GOES WRONG
+  - The browser doesn't open: open the address shown in the black window yourself (http://127.0.0.1:7777/).
+  - Export fails: check that ffmpeg.exe is next to nekostage.exe.
+  - Beats are off in AUTO: use STEMS mode with a separate drum track.

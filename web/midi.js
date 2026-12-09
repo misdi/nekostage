@@ -8,9 +8,9 @@ const Midi = (() => {
     const str = n => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(d.getUint8(p + i)); p += n; return s; };
     const u32 = () => { const v = d.getUint32(p); p += 4; return v; }, u16 = () => { const v = d.getUint16(p); p += 2; return v; };
     const vlq = () => { let v = 0, b; do { b = d.getUint8(p++); v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
-    if (str(4) !== 'MThd') throw new Error('Bukan file MIDI (.mid).');
+    if (str(4) !== 'MThd') throw new Error('Not a MIDI file (.mid).');
     const hl = u32(); u16(); const ntr = u16(), div = u16(); p += hl - 6;
-    if (div & 0x8000) throw new Error('MIDI berbasis SMPTE belum didukung.');
+    if (div & 0x8000) throw new Error('SMPTE-based MIDI is not supported yet.');
     const tempos = [{ tick:0, us:500000 }], tracks = [];
     for (let t = 0; t < ntr && p < d.byteLength; t++){
       if (str(4) !== 'MTrk'){ break; }
@@ -69,8 +69,8 @@ const Midi = (() => {
 // ---------------------------------------------------------------- UI
 (() => {
   const $ = id => document.getElementById(id);
-  const TARGETS = [['', 'abaikan'], ['drums', 'RIKU · Drum (peta GM)'], ['kick', 'Kick saja'], ['snare', 'Snare saja'], ['hat', 'Hi-hat saja'], ['crash', 'Crash saja'],
-                   ['guitar', 'KAI · Gitar'], ['bass', 'MIRA · Bass'], ['keys', 'SORA · Keyboard'], ['vocal', 'NEKO · Vokal']];
+  const TARGETS = [['', 'ignore'], ['drums', 'RIKU · Drums (GM map)'], ['kick', 'Kick only'], ['snare', 'Snare only'], ['hat', 'Hi-hat only'], ['crash', 'Crash only'],
+                   ['guitar', 'KAI · Guitar'], ['bass', 'MIRA · Bass'], ['keys', 'SORA · Keyboard'], ['vocal', 'NEKO · Vocals']];
   let M = null;
   $('tlMidi').onclick = () => { $('midiModal').hidden = false; };
   $('midiClose').onclick = () => $('midiModal').hidden = true;
@@ -78,9 +78,9 @@ const Midi = (() => {
     const f = $('midiFile').files[0]; if (!f) return;
     try {
       M = Midi.parse(await f.arrayBuffer());
-      $('midiList').innerHTML = M.tracks.map((tr, i) => `<div class="mrow"><span title="${tr.notes.length} not">${tr.name} <small>(${tr.notes.length} not${tr.chans.includes(9) ? ', kanal drum' : ''})</small></span>
+      $('midiList').innerHTML = M.tracks.map((tr, i) => `<div class="mrow"><span title="${tr.notes.length} notes">${tr.name} <small>(${tr.notes.length} notes${tr.chans.includes(9) ? ', drum channel' : ''})</small></span>
         <select data-i="${i}">${TARGETS.map(([v, l]) => `<option value="${v}" ${Midi.guess(tr) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`).join('');
-      $('midiMsg').textContent = `${M.tracks.length} track, tempo ${M.bpm} BPM. Pilih tiap track menggerakkan apa.`;
+      $('midiMsg').textContent = `${M.tracks.length} tracks, tempo ${M.bpm} BPM. Choose what each track drives.`;
       $('midiApply').disabled = false;
     } catch (e){ $('midiMsg').textContent = e.message; $('midiApply').disabled = true; }
   };
@@ -110,6 +110,6 @@ const Midi = (() => {
     if (!TL.fromAudio && M.bpm){ TL.bpm = M.bpm; S.bpm = M.bpm; }
     if (last > TL.dur){ TL.dur = +last.toFixed(2); S.dur = TL.dur; }
     TL.fx.confetti = TL.fx.confetti.length ? TL.fx.confetti : TL.drums.crash.slice();
-    $('midiMsg').textContent = 'Masuk ke timeline. Ctrl+Z kalau mau batal.';
+    $('midiMsg').textContent = 'Added to the timeline. Ctrl+Z to undo.';
   };
 })();
