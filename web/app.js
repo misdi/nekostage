@@ -1,27 +1,27 @@
 /* NEKOSTAGE prototype 0.1 — web front end (Three.js r128).
-   Semua yang bisa diubah tanpa compile ada di file ini dan di folder assets/. */
+   Everything you can change without compiling is in this file and in the assets/ folder. */
 'use strict';
 
 // ---------------------------------------------------------------- data
 const A = 'assets/';
 const EXPR = ['normal','blink','sing_soft','sing','shout','happy','focus','surprised','passion'];
 const MEMBERS = [
-  { id:'riku', skinIdx:2, name:'RIKU', role:'Drum',     skin:'#f7c8a0', inst:'drums',  pos:[0, 0.72, -2.55],
+  { id:'riku', skinIdx:2, name:'RIKU', role:'Drums',    skin:'#f7c8a0', inst:'drums',  pos:[0, 0.72, -2.55],
     outfits:['stage','street','hoodie','sport','denim','camo'], styles:['cherry','midnight','pearl','electronic'] },
   { id:'sora', skinIdx:3, name:'SORA', role:'Keyboard', skin:'#efc59c', inst:'keys',   pos:[-3.3, 0, -1.3],
     outfits:['default','suit','turtleneck','tux','polo','zip_hoodie','vest'], styles:['red_stage','black_synth','keytar','grand_piano'] },
-  { id:'kai', skinIdx:2,  name:'KAI',  role:'Gitar',    skin:'#f3c49c', inst:'guitar', pos:[-1.9, 0, 0.1],
+  { id:'kai', skinIdx:2,  name:'KAI',  role:'Guitar',   skin:'#f3c49c', inst:'guitar', pos:[-1.9, 0, 0.1],
     outfits:['default','leather','aloha','cozy','track','punk','velvet'], styles:['orange','singlecut','metal_v','pink_strat','acoustic'] },
-  { id:'neko', skinIdx:1, name:'NEKO', role:'Vokal',    skin:'#fde2cf', inst:'mic',    pos:[0, 0, 0.9],
+  { id:'neko', skinIdx:1, name:'NEKO', role:'Vocals',   skin:'#fde2cf', inst:'mic',    pos:[0, 0, 0.9],
     outfits:['default','idol','cat_tee','sailor','yukata','rocker','cheer'], styles:['classic','vintage','wireless','sparkle'] },
   { id:'mira', skinIdx:2, name:'MIRA', role:'Bass',     skin:'#f1c7a0', inst:'bass',   pos:[2.0, 0, 0.1],
     outfits:['default','moon','overall','varsity','goth','sporty','cardigan'], styles:['navy','red_classic','white_jazz','black_5string'] },
 ];
-const STYLE_NAMES = { cherry:'Cherry red', midnight:'Midnight black', pearl:'White pearl', electronic:'Elektrik',
-  red_stage:'Stage merah', black_synth:'Synth hitam', keytar:'Keytar', grand_piano:'Grand piano',
-  orange:'Orange', singlecut:'Singlecut', metal_v:'Metal V', pink_strat:'Pink strat', acoustic:'Akustik',
-  classic:'Mic klasik', vintage:'Mic vintage', wireless:'Mic wireless', sparkle:'Mic sparkle',
-  navy:'Navy', red_classic:'Merah klasik', white_jazz:'White jazz', black_5string:'Hitam 5 senar' };
+const STYLE_NAMES = { cherry:'Cherry red', midnight:'Midnight black', pearl:'White pearl', electronic:'Electronic',
+  red_stage:'Red stage', black_synth:'Black synth', keytar:'Keytar', grand_piano:'Grand piano',
+  orange:'Orange', singlecut:'Singlecut', metal_v:'Metal V', pink_strat:'Pink strat', acoustic:'Acoustic',
+  classic:'Classic mic', vintage:'Vintage mic', wireless:'Wireless mic', sparkle:'Sparkle mic',
+  navy:'Navy', red_classic:'Classic red', white_jazz:'White jazz', black_5string:'Black 5-string' };
 MEMBERS.forEach(m => { m.outfit = m.outfits[0]; m.style = m.styles[0]; });
 // stage presets: where the LED goes on each backdrop, how tall the side pieces are, and what fits with it
 const STAGES = {
@@ -38,7 +38,7 @@ const SHOTS = [
   { id:'mcu',   label:'Medium close', target:true },
   { id:'cu',    label:'Close up', target:true },
   { id:'low',   label:'Low angle', target:true },
-  { id:'crowd', label:'Dari crowd' },
+  { id:'crowd', label:'From the crowd' },
   { id:'orbit', label:'Orbit' },
 ];
 const PALETTES = [
@@ -51,6 +51,7 @@ const S = {   // state
   crowdPreset:'festival', density:60, energy:1.0, props:'mix', palette:0,
   fx:{ beams:true, strobe:true, smoke:true, confetti:true, led:true },
   audio:null, analyser:null, src:null, audioCtx:null, fileName:null,
+  home:true,   // the projects screen covers the editor; nothing is rendered behind it
 };
 
 // ---------------------------------------------------------------- three setup
@@ -537,7 +538,7 @@ function step(t, dt, playing){
 
 function tick(now){
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!EXP.running){
+  if (!EXP.running && !S.home){
     if (S.playing){
       const m = master();
       if (m){ S.t = m.currentTime; syncStems(); if (m.ended) togglePlay(false); }
@@ -776,14 +777,14 @@ function fillMemberCard(m){
   fill(d.querySelector('.selOutfit'), m.outfits.concat((CUSTOM.outfits[m.id] || []).map(n => 'c:' + n)), m.outfit, 'outfit: ');
   fill(d.querySelector('.selStyle'), m.styles.concat((CUSTOM.styles[m.id] || []).map(n => 'c:' + n)), m.style, '');
   const faces = (CUSTOM.faces[m.id] || []).map(n => 'c:' + n);
-  const fs = d.querySelector('.selFace'); fs.hidden = !faces.length; fill(fs, ['default'].concat(faces), m.face || 'default', 'wajah: ');
+  const fs = d.querySelector('.selFace'); fs.hidden = !faces.length; fill(fs, ['default'].concat(faces), m.face || 'default', 'face: ');
   d.querySelector('img').src = assetURL(faceBase(m) + 'head_normal.png');
 }
 MEMBERS.forEach(m => {
   m.face = 'default';
   const d = document.createElement('div'); d.className = 'member'; d.dataset.id = m.id;
   d.innerHTML = `<img alt=""><div class="nm">${m.name}<small>${m.role}</small></div>
-    <select class="selOutfit" title="Outfit"></select><select class="selStyle" title="Alat"></select><select class="selFace" title="Wajah" hidden></select><div class="act"><i></i></div>`;
+    <select class="selOutfit" title="Outfit"></select><select class="selStyle" title="Instrument"></select><select class="selFace" title="Face" hidden></select><div class="act"><i></i></div>`;
   d.querySelector('.selOutfit').addEventListener('change', e => { m.outfit = e.target.value; rebuildMember(m); });
   d.querySelector('.selStyle').addEventListener('change', e => { m.style = e.target.value; rebuildMember(m); });
   d.querySelector('.selFace').addEventListener('change', e => { m.face = e.target.value; rebuildMember(m); fillMemberCard(m); });
@@ -820,12 +821,12 @@ S.server = false; S.players = {}; S.project = 'demo_festival';
 const EXP = { running:false, cancel:false };
 const api = (p, o) => fetch('api/' + p, o).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; });
 S.ready = fetch('api/ping').then(r => r.json()).then(j => {
-  S.server = !!j.ok; S.ffmpeg = !!j.ffmpeg;
+  S.server = !!j.ok; S.ffmpeg = !!j.ffmpeg; S.version = j.version;
   document.getElementById('liveTag').textContent = 'ENGINE ' + j.version;
   document.getElementById('liveTag').style.color = '#4fd18b';
 }).catch(() => { S.server = false; });
 
-const SLOTS = { drums:'Drum', guitar:'Gitar', bass:'Bass', keys:'Keyboard', vocal:'Vokal' };
+const SLOTS = { drums:'Drums', guitar:'Guitar', bass:'Bass', keys:'Keyboard', vocal:'Vocals' };
 function activeSlots(){ return S.mode === 'auto' ? ['mix'] : Object.keys(SLOTS); }
 function master(){ for (const k of activeSlots()) if (S.players[k]) return S.players[k]; return S.audio || null; }
 function syncStems(){
@@ -850,7 +851,7 @@ function togglePlay(force){
 }
 document.getElementById('btnPlay').onclick = () => togglePlay();
 document.getElementById('btnStart').onclick = () => seek(0);
-addEventListener('keydown', e => { if (e.code === 'Space' && !['INPUT','SELECT','BUTTON'].includes(e.target.tagName)){ e.preventDefault(); togglePlay(); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && !S.home && !['INPUT','SELECT','BUTTON'].includes(e.target.tagName)){ e.preventDefault(); togglePlay(); } });
 
 // ---------------------------------------------------------------- loading tracks
 function fmtTime(s){ return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
@@ -860,21 +861,21 @@ async function loadTrack(slot, file, label){
   try {
     const name = (slot === 'mix' ? '' : slot + '_') + file.name;
     let url;
-    if (S.server){ label.textContent = 'Upload…'; await api('upload?name=' + encodeURIComponent(name), { method:'POST', body:file }); url = 'media/' + encodeURIComponent(name); }
+    if (S.server){ label.textContent = 'Uploading…'; await api('upload?name=' + encodeURIComponent(name), { method:'POST', body:file }); url = 'media/' + encodeURIComponent(name); }
     else url = URL.createObjectURL(file);
-    label.textContent = 'Membaca audio…';
-    const an = await Analyzer.analyze(await Analyzer.decode(file), p => label.textContent = `Mendeteksi ketukan… ${Math.round(p * 100)}%`);
+    label.textContent = 'Reading audio…';
+    const an = await Analyzer.analyze(await Analyzer.decode(file), p => label.textContent = `Detecting beats… ${Math.round(p * 100)}%`);
     TR[slot] = { file:name, an, url };
     setPlayer(slot, url);
     label.textContent = `${file.name} · ${fmtTime(an.duration)} · ${Math.round(an.bpm)} BPM · ${an.kick.length} kick`;
     autoDetect(true);
-  } catch (e){ console.error(e); label.textContent = 'Gagal: ' + e.message; }
+  } catch (e){ console.error(e); label.textContent = 'Failed: ' + e.message; }
 }
 // analyse again (e.g. after opening a project) and rebuild the whole timeline from the audio
 async function autoDetect(quiet){
   const slots = activeSlots().filter(k => TR[k]);
-  if (!slots.length){ if (!quiet) alert(S.mode === 'auto' ? 'Masukkan lagu dulu lewat "Pilih file…".' : 'Masukkan minimal satu stem dulu.'); return; }
-  if (!quiet && !confirm('Deteksi ulang akan mengganti semua isi timeline (ketukan, bagian main, kamera, efek). Lanjut?')) return;
+  if (!slots.length){ if (!quiet) alert(S.mode === 'auto' ? 'Add a song first with "Choose file…".' : 'Add at least one stem first.'); return; }
+  if (!quiet && !confirm('Detecting again replaces the whole timeline (beats, playing sections, camera, effects). Continue?')) return;
   for (const k of slots) if (!TR[k].an){
     const buf = await (await fetch(TR[k].url)).arrayBuffer();
     TR[k].an = await Analyzer.analyze(await Analyzer.decode(buf));
@@ -891,10 +892,10 @@ fileIn.addEventListener('change', () => { const f = fileIn.files[0]; if (f) load
 // STEMS panel: one slot per player
 const stemPanel = document.getElementById('stemPanel');
 stemPanel.innerHTML = Object.entries(SLOTS).map(([k, v]) => `
-  <div class="stem" data-slot="${k}"><b>${v}</b><span class="sname">belum ada file</span>
-    <button class="sbtn">Pilih…</button><input type="file" accept="audio/*" hidden>
+  <div class="stem" data-slot="${k}"><b>${v}</b><span class="sname">no file yet</span>
+    <button class="sbtn">Choose…</button><input type="file" accept="audio/*" hidden>
     ${k === 'drums' ? '<div class="lanes"><i>kick</i><i>snare</i><i>hihat</i><i>crash</i></div>' : ''}</div>`).join('') +
-  '<p class="note">STEMS: tiap pemain digerakkan track-nya sendiri. Drum menggerakkan kick, snare, hi-hat dan crash; vokal menggerakkan mulut NEKO.</p>';
+  '<p class="note">STEMS: each player moves to their own track. Drums drive the kick, snare, hi-hat and crash; vocals drive NEKO\'s mouth.</p>';
 stemPanel.querySelectorAll('.stem').forEach(el => {
   const inp = el.querySelector('input');
   el.querySelector('.sbtn').onclick = () => inp.click();
@@ -919,27 +920,38 @@ function projectState(){
 }
 function setVal(id, v){ const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event(el.type === 'range' ? 'input' : 'change')); }
 let applyingProject = false;
+const NO_MIX = 'No song yet · playing the demo beat', NO_STEM = 'no file yet';
+// Load a project into the editor. Anything the file leaves out gets the default, so nothing
+// from the previously open project (its audio, outfits, stage) carries over.
 async function applyProject(p){
   applyingProject = true;
-  S.project = p.name || S.project; document.querySelector('.proj b').textContent = S.project;
-  document.querySelector(`#modeSeg [data-mode="${p.mode || 'auto'}"]`).click();
-  document.querySelector(`#aspectSeg [data-aspect="${p.aspect || '16:9'}"]`).click();
-  if (p.stage && STAGES[p.stage]){ buildStage(p.stage); document.getElementById('stagePreset').value = p.stage; }
+  S.project = p.name || S.project;
+  togglePlay(false);
+  for (const k of Object.keys(S.players)){ const a = S.players[k]; a.pause(); a.removeAttribute('src'); a.load(); delete S.players[k]; }
+  for (const k of Object.keys(TR)) delete TR[k];
+  document.getElementById('mixName').textContent = NO_MIX;
+  document.querySelectorAll('#stemPanel .sname').forEach(el => el.textContent = NO_STEM);
+  document.querySelector(`#modeSeg [data-mode="${p.mode === 'stems' ? 'stems' : 'auto'}"]`).click();
+  document.querySelector(`#aspectSeg [data-aspect="${p.aspect === '9:16' ? '9:16' : '16:9'}"]`).click();
+  const stg = STAGES[p.stage] ? p.stage : 'festival';
+  buildStage(stg); document.getElementById('stagePreset').value = stg;
   for (const m of MEMBERS){
     const o = p.outfits && p.outfits[m.id], st = p.styles && p.styles[m.id];
     const fc = p.faces && p.faces[m.id];
-    if (o && (m.outfits.includes(o) || isC(o))) m.outfit = o;
-    if (st && (m.styles.includes(st) || isC(st))) m.style = st;
+    m.outfit = o && (m.outfits.includes(o) || isC(o)) ? o : m.outfits[0];
+    m.style = st && (m.styles.includes(st) || isC(st)) ? st : m.styles[0];
     m.face = fc || 'default';
     rebuildMember(m); fillMemberCard(m);
   }
-  if (p.crowd){ setVal('crowdPreset', p.crowd.preset); setVal('crowdDensity', p.crowd.density); setVal('crowdEnergy', Math.round(p.crowd.energy * 100)); setVal('crowdProps', p.crowd.props); }
-  if (p.fx) for (const k in p.fx){ S.fx[k] = p.fx[k]; const el = document.getElementById('fx' + k[0].toUpperCase() + k.slice(1)); if (el) el.checked = p.fx[k]; }
-  if (p.palette !== undefined) document.querySelectorAll('#palette button')[p.palette].click();
-  if (p.camera){ document.querySelector(`#camMode [data-cm="${p.camera.mode}"]`).click(); S.shot = p.camera.shot; S.target = p.camera.target;
-    document.querySelector(`#transSeg [data-tr="${p.camera.trans}"]`).click(); setVal('shake', Math.round(p.camera.shake * 100)); }
-  for (const k of Object.keys(TR)) delete TR[k];
-  togglePlay(false);
+  const cr = Object.assign({ preset:STAGES[stg].crowd, density:60, energy:1, props:'mix' }, p.crowd);
+  setVal('crowdPreset', cr.preset); setVal('crowdDensity', cr.density); setVal('crowdEnergy', Math.round(cr.energy * 100)); setVal('crowdProps', cr.props);
+  const fx = Object.assign({ beams:true, strobe:true, smoke:true, confetti:true, led:true }, p.fx);
+  for (const k in fx){ S.fx[k] = fx[k]; const el = document.getElementById('fx' + k[0].toUpperCase() + k.slice(1)); if (el) el.checked = fx[k]; }
+  const palBtns = document.querySelectorAll('#palette button');
+  (palBtns[p.palette] || palBtns[STAGES[stg].palette] || palBtns[0]).click();
+  const cam = Object.assign({ mode:'auto', shot:'wide', target:'neko', trans:'cut', shake:0.3 }, p.camera);
+  document.querySelector(`#camMode [data-cm="${cam.mode}"]`).click(); S.shot = cam.shot; S.target = cam.target;
+  document.querySelector(`#transSeg [data-tr="${cam.trans}"]`).click(); setVal('shake', Math.round(cam.shake * 100));
   for (const [slot, file] of Object.entries(p.tracks || {})){
     // engine running and the file is in media/ -> play the original; otherwise the small preview copy
     const prev = p.preview && p.preview[slot];
@@ -949,23 +961,28 @@ async function applyProject(p){
     const lab = slot === 'mix' ? document.getElementById('mixName') : document.querySelector(`.stem[data-slot="${slot}"] .sname`);
     if (lab) lab.textContent = file.replace(/^(drums|guitar|bass|keys|vocal)_/, '');
   }
-  if (p.timeline) setTL(p.timeline);
+  setTL(p.timeline || demoTL());
+  if (typeof undoStack !== 'undefined') undoStack.length = 0;   // undo never reaches into another project
   applyingProject = false;
   seek(0); if (typeof tlFit === 'function') tlFit();
 }
-document.getElementById('btnSave').onclick = async () => {
-  if (!S.server) return alert('Simpan project butuh nekostage.exe yang lagi jalan.');
-  const n = prompt('Nama project:', S.project); if (!n) return;
-  S.project = n; document.querySelector('.proj b').textContent = n;
-  try { await api('project/save?name=' + encodeURIComponent(n), { method:'POST', body:JSON.stringify(projectState(), null, 1) }); }
-  catch (e){ alert('Gagal simpan: ' + e.message); }
-};
-document.getElementById('btnOpen').onclick = async () => {
-  if (!S.server) return alert('Buka project butuh nekostage.exe yang lagi jalan.');
-  const list = await api('project/list'); if (!list.length) return alert('Belum ada project tersimpan.');
-  const n = prompt('Buka project:\n' + list.join('\n'), list[list.length - 1]); if (!n) return;
-  try { await applyProject(await api('project/load?name=' + encodeURIComponent(n))); } catch (e){ alert('Gagal buka: ' + e.message); }
-};
+// creating, opening, saving and renaming projects lives in projects.js
+
+// drop audio straight onto the mix box or a stem row
+function dropTarget(el, onFile){
+  el.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')){ e.preventDefault(); el.classList.add('over'); } });
+  el.addEventListener('dragleave', () => el.classList.remove('over'));
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('over');
+    const f = [...e.dataTransfer.files].find(f => /^audio\//.test(f.type) || /\.(mp3|wav|flac|ogg|m4a|aac)$/i.test(f.name));
+    if (f) onFile(f);
+  });
+}
+dropTarget(document.getElementById('dropMix'), f => loadTrack('mix', f, document.getElementById('mixName')));
+stemPanel.querySelectorAll('.stem').forEach(el => dropTarget(el, f => loadTrack(el.dataset.slot, f, el.querySelector('.sname'))));
+// a file dropped anywhere else must not make the browser leave the app
+addEventListener('dragover', e => { if (e.dataTransfer && e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.types.includes('Files')) e.preventDefault(); });
 
 // ---------------------------------------------------------------- export
 const exModal = document.getElementById('exportModal');
@@ -975,10 +992,10 @@ document.getElementById('btnExport').onclick = () => {
   document.getElementById('exFrom').value = '0:00'; document.getElementById('exTo').value = fmtTime(TL.dur);
   const ok = S.server && S.ffmpeg;
   document.getElementById('exStart').disabled = !ok;
-  document.getElementById('exNote').textContent = !S.server ? 'Export butuh nekostage.exe yang lagi jalan.'
-    : !S.ffmpeg ? 'ffmpeg belum ketemu. Taruh ffmpeg.exe di sebelah nekostage.exe.'
-    : hasData() ? `Durasi ${fmtTime(TL.dur)}. Hasilnya masuk folder exports/.`
-    : 'Belum ada lagu: yang dirender 30 detik demo tanpa suara.';
+  document.getElementById('exNote').textContent = !S.server ? 'Export needs nekostage.exe to be running.'
+    : !S.ffmpeg ? 'ffmpeg not found. Put ffmpeg.exe next to nekostage.exe.'
+    : hasData() ? `Length ${fmtTime(TL.dur)}. The video goes to the exports/ folder.`
+    : 'No song yet: this renders 30 seconds of the demo without sound.';
 };
 document.getElementById('exClose').onclick = () => { if (EXP.running) EXP.cancel = true; else exModal.hidden = true; };
 document.getElementById('exStart').onclick = runExport;
@@ -996,9 +1013,9 @@ async function runExport(){
   const bar = document.getElementById('exBar'), note = document.getElementById('exNote'), btn = document.getElementById('exStart');
   togglePlay(false);
   try { await api('export/start', { method:'POST', body:JSON.stringify({ w:W, h:H, fps, audio, name, dur:frames / fps, start:t0 }) }); }
-  catch (e){ note.textContent = 'Gagal mulai: ' + e.message; return; }
+  catch (e){ note.textContent = 'Could not start: ' + e.message; return; }
   EXP.running = true; EXP.cancel = false; btn.disabled = true;
-  document.getElementById('exClose').textContent = 'Batal';
+  document.getElementById('exClose').textContent = 'Cancel';
   // fresh, repeatable run
   RNG = rand(20261209); prevT = t0 - 1e-3; for (const k of ['kick','snare','hat','crash','vox']) beat[k] = 0;
   const pr = renderer.getPixelRatio();
@@ -1015,16 +1032,16 @@ async function runExport(){
     if (f % 3 === 0){
       const p = (f + 1) / frames, el = (performance.now() - tStart) / 1000;
       bar.style.width = (p * 100).toFixed(1) + '%';
-      note.textContent = `Frame ${f + 1} / ${frames} · sisa ± ${fmtTime(el / p - el)}`;
+      note.textContent = `Frame ${f + 1} / ${frames} · about ${fmtTime(el / p - el)} left`;
     }
   }
   S.playing = false; EXP.running = false;
   renderer.setPixelRatio(pr); resize();
-  document.getElementById('exClose').textContent = 'Tutup'; btn.disabled = false;
-  if (EXP.cancel || failed){ await api('export/cancel', { method:'POST' }).catch(() => {}); note.textContent = failed ? 'Gagal: ' + failed : 'Dibatalkan.'; bar.style.width = '0'; return; }
-  note.textContent = 'Menyelesaikan video…';
-  try { const r = await api('export/finish', { method:'POST' }); bar.style.width = '100%'; note.textContent = 'Selesai: ' + r.out; api('open-exports', { method:'POST' }).catch(() => {}); }
-  catch (e){ note.textContent = 'Gagal: ' + e.message; }
+  document.getElementById('exClose').textContent = 'Close'; btn.disabled = false;
+  if (EXP.cancel || failed){ await api('export/cancel', { method:'POST' }).catch(() => {}); note.textContent = failed ? 'Failed: ' + failed : 'Cancelled.'; bar.style.width = '0'; return; }
+  note.textContent = 'Finishing the video…';
+  try { const r = await api('export/finish', { method:'POST' }); bar.style.width = '100%'; note.textContent = 'Done: ' + r.out; api('open-exports', { method:'POST' }).catch(() => {}); }
+  catch (e){ note.textContent = 'Failed: ' + e.message; }
 }
 
 // layout
@@ -1042,7 +1059,4 @@ addEventListener('resize', resize); resize();
 addEventListener('load', () => requestAnimationFrame(tick));   // start once every script (timeline.js too) is in
 
 setTL(demoTL());
-// open with the band template (5 stems, directed camera); if it is missing, play the silent demo
-S.ready.then(() => fetch('templates/template_band.json')).then(r => { if (!r.ok) throw new Error('no template'); return r.json(); })
-  .then(p => applyProject(p))
-  .catch(() => togglePlay(true));
+// what opens first (the projects screen, or the project named in the address) is decided in projects.js
